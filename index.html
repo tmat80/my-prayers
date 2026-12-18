@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Prayers</title>
+<meta name="theme-color" content="#f4ede2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Prayers">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="icon" href="data:image/png;base64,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">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4ede2; --card:#fffdf8; --soft:#f1e8d8; --line:#e6dccb; --ink:#2b2118; --muted:#6f6355;
+  --navy:#1e4d7b; --navy-ink:#ffffff; --link:#1e4d7b; --rust:#b5532a; --ok:#2f7d5b; --danger:#a33b4a;
+  --shadow:0 1px 2px rgba(60,40,10,.05);
+  --r:16px;
+}
+:root[data-theme="dark"]{
+  --bg:#17130f; --card:#221d17; --soft:#2b241c; --line:#3a3127; --ink:#f1e9dc; --muted:#b3a693;
+  --navy:#3a6c9f; --navy-ink:#ffffff; --link:#9cc0e6; --rust:#e08a5f; --ok:#5fb58c; --danger:#e07a88;
+  --shadow:none;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.45;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom));min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 14px 24px}
+header.top{text-align:center;margin:8px 0 16px}
+.eyebrow{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--rust)}
+h1{font-size:27px;margin:6px 0 4px;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14.5px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.stack>*+*{margin-top:10px}
+.label{font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);margin:0 0 8px;display:block}
+.label small{text-transform:none;letter-spacing:0;font-weight:500}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:12px;
+  border:1px solid var(--line);background:var(--card);font-weight:500}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:var(--navy-ink);font-weight:600}
+.btn.ghost{background:transparent;border-color:var(--navy);color:var(--link)}
+.btn.danger{color:var(--danger);border-color:var(--danger);background:transparent}
+.btn.block{width:100%}
+.btn:active{transform:scale(.98)}
+.row{display:flex;gap:10px;align-items:center}
+.row>.grow{flex:1}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;font-size:15px}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:var(--navy-ink);font-weight:600}
+input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{
+  width:100%;min-height:48px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);outline:none}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--navy)}
+.muted{color:var(--muted)}
+.small{font-size:13.5px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.badge{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px}
+.badge.urgent{background:rgba(181,83,42,.14);color:var(--rust)}
+.badge.paused{background:var(--soft);color:var(--muted)}
+
+/* tab bar */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+  display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
+nav.tabs .in{display:flex;max-width:560px;width:100%}
+nav.tabs button{flex:1;background:none;border:0;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  font-size:11.5px;font-weight:600;color:var(--muted);border-radius:12px}
+nav.tabs button .ic{font-size:21px;line-height:1.1}
+nav.tabs button.on{color:var(--link);background:var(--soft)}
+
+/* progress */
+.progress{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:12px}
+.progress i{display:block;height:100%;background:var(--navy);border-radius:99px;transition:width .3s}
+
+/* prayer card */
+.pcard{position:relative;min-height:230px;display:flex;flex-direction:column;touch-action:pan-y;transition:transform .25s, opacity .25s}
+.pcard .title{font-size:23px;font-weight:700;margin:12px 0 8px;line-height:1.25;word-wrap:break-word}
+.pcard .notes{white-space:pre-wrap;color:var(--ink);opacity:.85;font-size:16px;flex:1}
+.pcard .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pcard .foot{margin-top:14px;font-size:13px;color:var(--muted)}
+.swipehint{text-align:center;font-size:12.5px;color:var(--muted);margin-top:8px}
+.actions{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:12px}
+.actions .btn{min-height:54px;font-size:17px}
+
+/* list items */
+.group{margin-top:18px}
+.group h3{font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 4px 8px;display:flex;align-items:center;gap:8px}
+.group h3 .count{margin-left:auto;font-weight:600;letter-spacing:0}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;text-align:left}
+.item+.item{margin-top:8px}
+.item .t{font-weight:600;font-size:16px;word-break:break-word}
+.item .s{font-size:13px;color:var(--muted);margin-top:2px}
+.item .body{flex:1;min-width:0}
+.item.today{border-color:var(--navy)}
+.check{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:var(--card);flex:none;display:flex;align-items:center;justify-content:center;font-size:17px;color:transparent}
+.check.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.item.fade{opacity:.35;transition:opacity .3s}
+
+.empty{text-align:center;padding:30px 18px}
+.empty .big{font-size:46px}
+.empty h2{margin:10px 0 6px;font-size:21px}
+
+.banner{display:flex;gap:10px;align-items:center;background:rgba(181,83,42,.1);border:1px solid rgba(181,83,42,.35);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14.5px}
+.banner b{color:var(--rust)}
+.linkbtn{background:none;border:0;color:var(--link);font-weight:600;padding:6px 4px}
+
+.fab{position:fixed;right:max(18px, calc(50vw - 262px));bottom:calc(86px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;
+  background:var(--navy);color:#fff;border:0;font-size:30px;box-shadow:0 6px 18px rgba(30,77,123,.35);z-index:15;line-height:1}
+
+details.done-list{margin-top:16px}
+details.done-list summary{list-style:none;cursor:pointer;color:var(--muted);font-weight:600;font-size:14px;padding:8px 4px}
+details.done-list summary::-webkit-details-marker{display:none}
+
+/* sheet */
+.backdrop{position:fixed;inset:0;background:rgba(20,14,6,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;
+  padding:8px 16px calc(20px + env(safe-area-inset-bottom));animation:up .25s ease-out}
+.sheet .grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 10px}
+.sheet h2{font-size:21px;margin:4px 0 14px;text-align:center}
+.field{margin-top:14px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.days button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.days button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.colors{display:flex;flex-wrap:wrap;gap:10px}
+.colors button{width:38px;height:38px;border-radius:50%;border:3px solid transparent}
+.colors button.on{border-color:var(--ink)}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top));background:var(--ink);color:var(--bg);
+  padding:10px 14px;border-radius:12px;font-size:14.5px;z-index:60;width:max-content;display:flex;gap:14px;align-items:center;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.toast button{background:none;border:0;color:var(--bg);font-weight:700;text-decoration:underline}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{background:var(--soft);border-radius:12px;padding:10px 4px}
+.stats b{display:block;font-size:22px}
+.stats span{font-size:12px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px}
+.hidden{display:none!important}
+
+/* text size */
+:root{--ts:1}
+.pcard .title{font-size:calc(23px * var(--ts))}
+.pcard .notes{font-size:calc(16px * var(--ts))}
+.item .t{font-size:calc(16px * var(--ts))}
+.item .s{font-size:calc(13px * var(--ts))}
+.latest{margin-top:12px;padding:10px 12px;border-left:3px solid var(--rust);background:var(--soft);border-radius:0 10px 10px 0;font-size:calc(14.5px * var(--ts))}
+.latest .when{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rust);margin-bottom:2px}
+.toolbar{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.toolbar .btn{min-height:40px;padding:6px 12px;font-size:14.5px;border-radius:10px}
+.toolbar .sp{flex:1}
+.cardlinks{display:flex;gap:4px;margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+.cardlinks .linkbtn{font-size:14.5px}
+.timeline{margin-top:10px}
+.tl{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.tl:first-child{border-top:0}
+.tl .d{font-size:12px;font-weight:700;color:var(--rust);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;padding-top:2px;min-width:54px}
+.tl .x{flex:1;white-space:pre-wrap;font-size:calc(15px * var(--ts))}
+.tl .del{background:none;border:0;color:var(--muted);font-size:16px;padding:0 4px}
+.summary{font-size:17px;margin:6px 0 2px}
+.summary b{color:var(--link)}
+
+/* focus mode */
+body.focus nav.tabs, body.focus .fab{display:none!important}
+body.focus{padding-bottom:0}
+.focuswrap{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;
+  padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.focuswrap .ftop{display:flex;align-items:center;gap:8px;max-width:640px;width:100%;margin:0 auto 12px}
+.focuswrap .ftop .eyebrow{flex:1}
+.focuswrap .fbody{flex:1;display:flex;flex-direction:column;max-width:640px;width:100%;margin:0 auto;min-height:0}
+.focuswrap .pcard{flex:1;overflow:auto;padding:22px}
+.focuswrap .pcard .title{font-size:calc(31px * var(--ts));margin-top:16px}
+.focuswrap .pcard .notes{font-size:calc(20px * var(--ts));line-height:1.55}
+.focuswrap .actions{max-width:640px;width:100%;margin:12px auto 0}
+.focuswrap .actions .btn{min-height:62px;font-size:19px}
+.iconbtn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px;display:inline-flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<button class="fab hidden" id="fab" aria-label="Add prayer">+</button>
+<nav class="tabs"><div class="in">
+  <button data-tab="pray"><span class="ic">🙏</span>Pray</button>
+  <button data-tab="list"><span class="ic">📋</span>Prayers</button>
+  <button data-tab="answered"><span class="ic">✨</span>Answered</button>
+  <button data-tab="settings"><span class="ic">⚙️</span>Settings</button>
+</div></nav>
+<input type="file" id="importFile" accept="application/json,.json" class="hidden">
+
+<script>
+(function(){
+'use strict';
+const KEY='myPrayers.v1';
+const SESSION_GAP_MIN=30; // minutes away before a new session starts automatically
+const COLORS=['#1e4d7b','#b5532a','#2f7d5b','#8a5a9e','#c4902a','#a33b4a','#3f8a9b','#6b6b6b'];
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DOW_LONG=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const FREQ_ORDER=['session','daily','weekly','monthly','interval'];
+const FREQ_NAMES={session:'Every session (urgent)',daily:'Daily',weekly:'Specific days of week',monthly:'Monthly',interval:'Every few days'};
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ymd=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const daysBetween=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
+const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+const fmtDate=s=>{if(!s)return'';const d=parseD(s);return d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})};
+function ago(dateStr){
+  if(!dateStr) return 'never';
+  const n=daysBetween(dateStr,ymd());
+  if(n<=0) return 'today'; if(n===1) return 'yesterday'; if(n<30) return n+' days ago';
+  return fmtDate(dateStr);
+}
+
+/* ---------- state ---------- */
+function defaults(){
+  const cats=[['Family',0],['Church',2],['Friends',3],['Personal',4],['Work',6],['World',1]]
+    .map(([name,c])=>({id:uid(),name,color:COLORS[c]}));
+  return {version:1,categories:cats,prayers:[],days:{},session:null,prefs:{prayMode:'cards',listGroup:'category',theme:'auto'},lastExport:null,backupSnooze:null};
+}
+let S;
+function load(){
+  try{const raw=localStorage.getItem(KEY); if(raw){const o=JSON.parse(raw); return normalize(o);} }catch(e){console.warn(e)}
+  return defaults();
+}
+function normalize(o){
+  const d=defaults();
+  o.categories=Array.isArray(o.categories)?o.categories:d.categories;
+  o.prayers=Array.isArray(o.prayers)?o.prayers:[];
+  o.days=o.days&&typeof o.days==='object'?o.days:{};
+  o.prefs=Object.assign({},d.prefs,o.prefs||{});
+  o.prayers.forEach(p=>{p.freq=p.freq||{type:'daily'}; if(!p.id)p.id=uid();});
+  return o;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save — storage full?')}}
+S=load();
+
+/* ---------- session ---------- */
+function newSession(){S.session={id:uid(),start:Date.now(),last:Date.now(),prayed:[],later:[]};save();}
+function ensureSession(){
+  const now=Date.now();
+  if(!S.session || now-S.session.last>SESSION_GAP_MIN*60000){newSession();return true;}
+  S.session.last=now; save(); return false;
+}
+function touch(){if(S.session){S.session.last=Date.now();save();}}
+
+/* ---------- scheduling ---------- */
+function catOf(p){return S.categories.find(c=>c.id===p.catId)||null}
+function isPaused(p,t=ymd()){return p.pausedUntil && t<p.pausedUntil}
+function isEnded(p,t=ymd()){return p.endDate && t>p.endDate}
+function scheduledOn(p,t){
+  const f=p.freq, d=parseD(t);
+  switch(f.type){
+    case 'session': case 'daily': return true;
+    case 'weekly': return (f.days||[]).includes(d.getDay());
+    case 'monthly':{const dom=+f.dom||1; const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); return d.getDate()===Math.min(dom,last);}
+    case 'interval':{const n=Math.max(1,+f.n||1); const st=f.start||t; const diff=daysBetween(st,t); return diff>=0 && diff%n===0;}
+  }
+  return false;
+}
+function isActive(p){return !p.answered}
+function dueToday(p,t=ymd()){return isActive(p)&&!isPaused(p,t)&&!isEnded(p,t)&&scheduledOn(p,t)}
+function isDoneNow(p,t=ymd()){
+  if(p.freq.type==='session') return !!(S.session&&S.session.prayed.includes(p.id));
+  return p.lastPrayedDate===t;
+}
+function freqLabel(p){
+  const f=p.freq;
+  switch(f.type){
+    case 'session': return 'Every session';
+    case 'daily': return 'Daily';
+    case 'weekly':{const ds=(f.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)); return ds.length===7?'Every day':ds.length?ds.map(i=>DOW[i]).join(', '):'No days set';}
+    case 'monthly': return 'Monthly · '+ord(+f.dom||1);
+    case 'interval': return (+f.n===1?'Every day':'Every '+f.n+' days');
+  }
+  return '';
+}
+function sortPrayers(a,b){
+  const ua=a.freq.type==='session'?0:1, ub=b.freq.type==='session'?0:1; if(ua!==ub) return ua-ub;
+  const ia=S.categories.findIndex(c=>c.id===a.catId), ib=S.categories.findIndex(c=>c.id===b.catId);
+  const ca=ia<0?999:ia, cb=ib<0?999:ib; if(ca!==cb) return ca-cb;
+  return a.title.localeCompare(b.title);
+}
+function queue(){
+  const t=ymd();
+  const due=S.prayers.filter(p=>dueToday(p,t)&&!isDoneNow(p,t)).sort(sortPrayers);
+  const later=S.session?S.session.later:[];
+  const now=due.filter(p=>!later.includes(p.id)), lat=later.map(id=>due.find(p=>p.id===id)).filter(Boolean);
+  const all=now.concat(lat);
+  // keep the card you are on in front, even if you edit it or add a new topic
+  const cur=S.session&&S.session.current; const i=cur?all.findIndex(p=>p.id===cur):-1;
+  if(i>0) all.unshift(all.splice(i,1)[0]);
+  return all;
+}
+function doneList(){const t=ymd();return S.prayers.filter(p=>dueToday(p,t)&&isDoneNow(p,t)).sort(sortPrayers);}
+
+/* ---------- actions ---------- */
+function markPrayed(p,silent){
+  const t=ymd();
+  const prev={lastPrayedDate:p.lastPrayedDate,lastPrayed:p.lastPrayed,count:p.count||0,prevPrayedDate:p.prevPrayedDate};
+  if(p.lastPrayedDate!==t) p.prevPrayedDate=p.lastPrayedDate||null;
+  p.lastPrayedDate=t; p.lastPrayed=new Date().toISOString(); p.count=(p.count||0)+1;
+  if(S.session){ if(!S.session.prayed.includes(p.id)) S.session.prayed.push(p.id); S.session.later=S.session.later.filter(x=>x!==p.id);
+    if(!S.session.firstAt) S.session.firstAt=S.session.cardAt||Date.now(); S.session.lastAt=Date.now(); S.session.current=null; }
+  S.days[t]=(S.days[t]||0)+1;
+  touch(); save();
+  if(!silent) toast('Prayed for “'+trunc(p.title,28)+'”',()=>{unmark(p,prev);});
+}
+function unmark(p,prev){
+  const t=ymd();
+  if(prev){Object.assign(p,prev);} else { p.lastPrayedDate=p.prevPrayedDate||null; p.count=Math.max(0,(p.count||1)-1); }
+  if(S.session) S.session.prayed=S.session.prayed.filter(x=>x!==p.id);
+  if(S.days[t]) {S.days[t]--; if(S.days[t]<=0) delete S.days[t];}
+  save(); render();
+}
+function later(p){ if(!S.session) return; S.session.later=S.session.later.filter(x=>x!==p.id); S.session.later.push(p.id); S.session.current=null; touch(); save(); }
+function summaryHTML(){
+  const s=S.session; if(!s||!s.prayed.length) return '';
+  const n=s.prayed.length; const ms=(s.lastAt||Date.now())-(s.firstAt||s.start);
+  const mins=Math.round(ms/60000);
+  const dur=mins<1?'under a minute':mins===1?'1 minute':mins<60?mins+' minutes':Math.floor(mins/60)+' h '+(mins%60)+' min';
+  return `<p class="summary">You prayed for <b>${n} topic${n>1?'s':''}</b> in <b>${dur}</b> 🙏</p>`;
+}
+/* text size */
+const TS=[0.9,1,1.15,1.3,1.5,1.75];
+function applyTS(){document.documentElement.style.setProperty('--ts',S.prefs.ts||1);}
+function stepTS(d){const i=Math.max(0,TS.indexOf(S.prefs.ts||1)); const j=Math.min(TS.length-1,Math.max(0,i+d)); S.prefs.ts=TS[j]; save(); applyTS(); toast('Text size '+Math.round(TS[j]*100)+'%');}
+/* focus mode + keep screen awake */
+let focusOn=false, wakeLock=null;
+async function lockOn(){try{if('wakeLock' in navigator&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{wakeLock=null;});}}catch(e){}}
+function lockOff(){try{wakeLock&&wakeLock.release();}catch(e){} wakeLock=null;}
+function enterFocus(){focusOn=true; lockOn(); try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});}catch(e){} render();}
+function exitFocus(){focusOn=false; lockOff(); try{document.fullscreenElement&&document.exitFullscreen();}catch(e){} render();}
+const trunc=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+function streak(){
+  let d=new Date(), n=0;
+  if(!S.days[ymd(d)]) d.setDate(d.getDate()-1);
+  while(S.days[ymd(d)]){n++; d.setDate(d.getDate()-1);}
+  return n;
+}
+
+/* ---------- toast ---------- */
+let toastTimer;
+function toast(msg,undo){
+  document.querySelectorAll('.toast').forEach(e=>e.remove()); clearTimeout(toastTimer);
+  const el=document.createElement('div'); el.className='toast';
+  el.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button>Undo</button>':'');
+  if(undo) el.querySelector('button').onclick=()=>{el.remove();undo();};
+  document.body.appendChild(el); toastTimer=setTimeout(()=>el.remove(),undo?5000:2600);
+}
+
+/* ---------- theme ---------- */
+function applyTheme(){
+  const m=S.prefs.theme; const dark=m==='dark'||(m==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  document.querySelector('meta[name=theme-color]').content=dark?'#17130f':'#f4ede2';
+}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
+
+/* ---------- routing ---------- */
+let tab='pray';
+let listSearch='';
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;window.scrollTo(0,0);render();});
+$('#fab').onclick=()=>editPrayer(null);
+
+function render(){
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  $('#fab').classList.toggle('hidden',tab!=='list');
+  const app=$('#app');
+  if(tab==='pray') renderPray(app);
+  else if(tab==='list') renderList(app);
+  else if(tab==='answered') renderAnswered(app);
+  else renderSettings(app);
+}
+
+/* ---------- PRAY ---------- */
+function backupBanner(){
+  if(!S.prayers.length) return '';
+  const t=ymd();
+  if(S.backupSnooze===t) return '';
+  if(S.lastExport && daysBetween(S.lastExport.slice(0,10),t)<14) return '';
+  const msg=S.lastExport?'Last backup was '+ago(S.lastExport.slice(0,10))+'.':'You haven’t backed up your prayers yet.';
+  return `<div class="banner"><div class="grow" style="flex:1"><b>Backup</b> · ${esc(msg)}</div>
+    <button class="linkbtn" data-act="export">Export</button><button class="linkbtn" data-act="snooze" aria-label="Dismiss">✕</button></div>`;
+}
+function catChip(p){const c=catOf(p);return c?`<span class="chip"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</span>`:`<span class="chip">Uncategorised</span>`}
+
+function latestUpdate(p){
+  const u=(p.updates||[])[0]; if(!u) return '';
+  return `<div class="latest"><div class="when">Update · ${esc(fmtDate(u.date))}</div>${esc(u.text)}</div>`;
+}
+function cardHTML(p,q){
+  return `<div class="card pcard" id="pcard">
+      <div class="meta">${catChip(p)}${p.freq.type==='session'?'<span class="badge urgent">Urgent</span>':''}
+        <span class="muted small" style="margin-left:auto">${q.length} left</span></div>
+      <div class="title">${esc(p.title)}</div>
+      <div class="notes">${esc(p.notes||'')}${latestUpdate(p)}</div>
+      <div class="foot">${esc(freqLabel(p))} · last prayed ${esc(ago(p.lastPrayedDate))}${p.count?` · ${p.count}×`:''}</div>
+      <div class="cardlinks"><button class="linkbtn" data-act="editcur">✎ Edit</button><button class="linkbtn" data-act="updcur">📝 Add update</button></div>
+    </div>`;
+}
+function renderPray(app){
+  const q=queue(), done=doneList(), total=q.length+done.length;
+  document.body.classList.toggle('focus',focusOn);
+  const d=new Date();
+  const dateStr=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+  const pct=total?Math.round(done.length/total*100):0;
+  const cur=q[0];
+  if(cur&&S.session&&(S.prefs.prayMode==='cards'||focusOn)&&S.session.current!==cur.id){S.session.current=cur.id; S.session.cardAt=S.session.cardAt||Date.now(); save();}
+
+  if(focusOn){
+    let h=`<div class="focuswrap"><div class="ftop"><div class="eyebrow">${q.length?`${done.length+1} of ${total}`:'Done'}</div>
+      <button class="iconbtn" data-act="tsdown" aria-label="Smaller text">A−</button><button class="iconbtn" data-act="tsup" aria-label="Larger text">A+</button>
+      <button class="iconbtn" data-act="exitfocus" aria-label="Exit focus">✕</button></div>
+      <div class="progress" style="max-width:640px;width:100%;margin:0 auto 14px"><i style="width:${pct}%"></i></div><div class="fbody">`;
+    if(cur){
+      h+=cardHTML(cur,q)+`</div><div class="actions"><button class="btn" data-act="later">Later</button><button class="btn primary" data-act="prayed">✓ Prayed</button></div>`;
+    } else {
+      h+=`<div class="card empty" style="margin:auto 0"><div class="big">🙏</div><h2>Amen</h2>${summaryHTML()}
+        <p class="muted">That’s everything for this session.</p>
+        <button class="btn primary block" data-act="exitfocus" style="margin-top:10px">Finish</button></div></div>`;
+    }
+    h+=`</div>`;
+    app.innerHTML=h; bindPray(app,cur); return;
+  }
+
+  let h=`<header class="top"><div class="eyebrow">${esc(dateStr)}</div><h1>Today’s Prayers</h1>
+    <p class="sub">${total?`${q.length} to pray · ${done.length} prayed`:'Nothing scheduled right now'}</p>
+    ${total?`<div class="progress"><i style="width:${pct}%"></i></div>`:''}</header>`;
+  h+=backupBanner();
+
+  if(!S.prayers.length){
+    h+=`<div class="card empty"><div class="big">🕯️</div><h2>Welcome</h2>
+      <p class="muted">Add the people and needs you want to pray for. Choose how often each one comes up, and they’ll appear here when it’s time.</p>
+      <button class="btn primary block" data-act="add" style="margin-top:10px">+ Add your first prayer</button>
+      <button class="btn block" data-act="import" style="margin-top:10px">Import a backup</button></div>`;
+  } else {
+    h+=`<div class="toolbar"><button class="btn" data-act="tsdown" aria-label="Smaller text">A−</button><button class="btn" data-act="tsup" aria-label="Larger text">A+</button>
+      <span class="sp"></span><button class="btn" data-act="add">+ Add</button>${q.length?'<button class="btn ghost" data-act="focus">⛶ Focus</button>':''}</div>`;
+    if(!q.length){
+      h+=`<div class="card empty"><div class="big">🙏</div><h2>${total?'All prayed for':'Nothing due right now'}</h2>${summaryHTML()}
+        <p class="muted">${total?'Your topics for this session are done. Anything left for today will be waiting when you come back.':'No topics are scheduled for today.'}</p>
+        <button class="btn ghost block" data-act="newsession" style="margin-top:8px">↻ Start a new session</button></div>`;
+    } else {
+      h+=`<div class="seg" style="margin-bottom:12px">
+        <button data-mode="cards" class="${S.prefs.prayMode==='cards'?'on':''}">🃏 One at a time</button>
+        <button data-mode="list" class="${S.prefs.prayMode==='list'?'on':''}">☰ Checklist</button></div>`;
+      if(S.prefs.prayMode==='cards'){
+        h+=cardHTML(cur,q)+`<div class="actions"><button class="btn" data-act="later">Later</button>
+            <button class="btn primary" data-act="prayed">✓ Prayed</button></div>
+          <div class="swipehint">Swipe right for prayed · left for later</div>`;
+        if(q.length>1){
+          h+=`<div class="group"><h3>Up next</h3>`+q.slice(1,6).map(x=>`<div class="item"><span class="dot" style="background:${esc((catOf(x)||{}).color||'#999')}"></span>
+            <div class="body"><div class="t">${esc(x.title)}</div></div>${x.freq.type==='session'?'<span class="badge urgent">Urgent</span>':''}</div>`).join('')
+            +(q.length>6?`<p class="muted small" style="margin:8px 4px">+ ${q.length-6} more</p>`:'')+`</div>`;
+        }
+      } else {
+        h+=q.map(p=>`<div class="item" data-id="${p.id}"><button class="check" data-check="${p.id}" aria-label="Mark prayed">✓</button>
+          <div class="body" data-open="${p.id}"><div class="t">${esc(p.title)}</div>
+          <div class="s">${esc((catOf(p)||{name:'Uncategorised'}).name)} · ${esc(freqLabel(p))}</div>
+          ${p.notes?`<div class="s" style="white-space:pre-wrap">${esc(p.notes)}</div>`:''}
+          ${(p.updates||[])[0]?`<div class="s" style="color:var(--rust)">📝 ${esc(trunc(p.updates[0].text,80))}</div>`:''}</div>
+          ${p.freq.type==='session'?'<span class="badge urgent">Urgent</span>':''}</div>`).join('');
+      }
+    }
+  }
+  if(done.length){
+    h+=`<details class="done-list"><summary>✓ Prayed already (${done.length}) — tap to view</summary>`+
+      done.map(p=>`<div class="item"><span class="check done">✓</span><div class="body"><div class="t">${esc(p.title)}</div>
+        <div class="s">${p.freq.type==='session'?'This session':'Today'}</div></div>
+        <button class="linkbtn" data-undo="${p.id}">Undo</button></div>`).join('')+`</details>`;
+  }
+  app.innerHTML=h;
+  bindPray(app,cur);
+}
+function bindPray(app,cur){
+  app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.prefs.prayMode=b.dataset.mode;save();render();});
+  bindCommon(app);
+  const on=(sel,fn)=>app.querySelectorAll(sel).forEach(b=>b.onclick=fn);
+  on('[data-act=prayed]',()=>animateCard(1,()=>{markPrayed(cur);render();}));
+  on('[data-act=later]',()=>animateCard(-1,()=>{later(cur);render();}));
+  on('[data-act=editcur]',()=>editPrayer(cur));
+  on('[data-act=updcur]',()=>updateSheet(cur));
+  on('[data-act=focus]',enterFocus);
+  on('[data-act=exitfocus]',exitFocus);
+  on('[data-act=tsup]',()=>stepTS(1));
+  on('[data-act=tsdown]',()=>stepTS(-1));
+  app.querySelectorAll('[data-check]').forEach(b=>b.onclick=()=>{
+    const p=S.prayers.find(x=>x.id===b.dataset.check); b.classList.add('done'); b.closest('.item').classList.add('fade');
+    setTimeout(()=>{markPrayed(p);render();},280);
+  });
+  app.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>editPrayer(S.prayers.find(x=>x.id===b.dataset.open)));
+  app.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{unmark(S.prayers.find(x=>x.id===b.dataset.undo));});
+  const card=$('#pcard'); if(card&&cur) bindSwipe(card,cur);
+}
+/* ---------- updates on a topic ---------- */
+function timelineHTML(p,withDelete){
+  const u=p.updates||[];
+  if(!u.length) return '<p class="small muted" style="margin:8px 2px 0">No updates yet.</p>';
+  return `<div class="timeline">`+u.map(x=>`<div class="tl"><div class="d">${esc(fmtDate(x.date))}</div><div class="x">${esc(x.text)}</div>
+    ${withDelete?`<button class="del" data-delupd="${x.id}" aria-label="Delete update">✕</button>`:''}</div>`).join('')+`</div>`;
+}
+function addUpdate(p,text){
+  p.updates=p.updates||[]; p.updates.unshift({id:uid(),date:ymd(),text}); p.updatedAt=Date.now(); save();
+}
+function bindTimeline(el,p,redraw){
+  el.querySelectorAll('[data-delupd]').forEach(b=>b.onclick=()=>{
+    if(!confirm('Delete this update?')) return;
+    p.updates=(p.updates||[]).filter(x=>x.id!==b.dataset.delupd); p.updatedAt=Date.now(); save(); redraw();
+  });
+}
+function updateSheet(p){
+  const el=sheet(`<h2>📝 Update</h2><p class="muted" style="text-align:center;margin-top:-6px">${esc(p.title)}</p>
+    <textarea id="uText" placeholder="What’s happened? e.g. Surgery went well, recovering slowly"></textarea>
+    <button class="btn primary block" id="uSave" style="margin-top:12px">Save update</button>
+    <button class="btn block" id="uCancel" style="margin-top:10px">Back to prayer</button>
+    <div class="field"><span class="label">Earlier updates</span><div id="uList">${timelineHTML(p,true)}</div></div>`);
+  const redraw=()=>{el.querySelector('#uList').innerHTML=timelineHTML(p,true); bindTimeline(el,p,redraw);};
+  bindTimeline(el,p,redraw);
+  el.querySelector('#uSave').onclick=()=>{const t=el.querySelector('#uText').value.trim(); if(!t){toast('Write a short update first');return;}
+    addUpdate(p,t); closeSheet(); render(); toast('Update saved');};
+  el.querySelector('#uCancel').onclick=closeSheet;
+  setTimeout(()=>el.querySelector('#uText').focus(),250);
+}
+function animateCard(dir,cb){
+  const c=$('#pcard'); if(!c){cb();return;}
+  c.style.transform=`translateX(${dir*120}%) rotate(${dir*8}deg)`; c.style.opacity='0';
+  setTimeout(cb,220);
+}
+function bindSwipe(card,p){
+  let x0=null,y0=null,dx=0,drag=false;
+  card.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;drag=false;card.style.transition='none';},{passive:true});
+  card.addEventListener('touchmove',e=>{
+    if(x0===null) return; const mx=e.touches[0].clientX-x0, my=e.touches[0].clientY-y0;
+    if(!drag && Math.abs(mx)>12 && Math.abs(mx)>Math.abs(my)) drag=true;
+    if(drag){dx=mx; card.style.transform=`translateX(${dx}px) rotate(${dx/25}deg)`;
+      card.style.boxShadow=dx>0?'0 0 0 3px var(--ok)':'0 0 0 3px var(--line)';}
+  },{passive:true});
+  card.addEventListener('touchend',()=>{
+    card.style.transition=''; card.style.boxShadow='';
+    if(drag&&dx>90) animateCard(1,()=>{markPrayed(p);render();});
+    else if(drag&&dx<-90) animateCard(-1,()=>{later(p);render();});
+    else card.style.transform='';
+    x0=null;
+  });
+}
+
+/* ---------- LIST ---------- */
+function itemHTML(p,opts={}){
+  const c=catOf(p), t=ymd();
+  const badges=[];
+  if(p.freq.type==='session') badges.push('<span class="badge urgent">Urgent</span>');
+  if(isPaused(p,t)) badges.push(`<span class="badge paused">Paused → ${esc(fmtDate(p.pausedUntil))}</span>`);
+  if(isEnded(p,t)) badges.push('<span class="badge paused">Ended</span>');
+  const sub=[opts.hideCat?null:(c?c.name:'Uncategorised'), opts.hideFreq?null:freqLabel(p), 'last '+ago(p.lastPrayedDate)].filter(Boolean).join(' · ');
+  return `<button class="item" data-edit="${p.id}"><span class="dot" style="background:${esc(c?c.color:'#999')}"></span>
+    <div class="body"><div class="t">${esc(p.title)}</div><div class="s">${esc(sub)}</div></div>${badges.join('')}</button>`;
+}
+function renderList(app){
+  const g=S.prefs.listGroup;
+  const qx=listSearch.trim().toLowerCase();
+  const active=S.prayers.filter(isActive).filter(p=>!qx||p.title.toLowerCase().includes(qx)||(p.notes||'').toLowerCase().includes(qx)).sort(sortPrayers);
+  let h=`<header class="top"><div class="eyebrow">Prayer list</div><h1>My Prayers</h1>
+    <p class="sub">${S.prayers.filter(isActive).length} active · ${S.prayers.filter(p=>p.answered).length} answered</p></header>
+    <input type="search" id="search" placeholder="Search prayers…" value="${esc(listSearch)}">
+    <div class="seg" style="margin-top:10px">
+      <button data-g="category" class="${g==='category'?'on':''}">Category</button>
+      <button data-g="day" class="${g==='day'?'on':''}">Day</button>
+      <button data-g="freq" class="${g==='freq'?'on':''}">Frequency</button></div>`;
+  let groups=[];
+  if(g==='category'){
+    S.categories.forEach(c=>groups.push({title:c.name,color:c.color,items:active.filter(p=>p.catId===c.id),o:{hideCat:true}}));
+    groups.push({title:'Uncategorised',items:active.filter(p=>!catOf(p)),o:{hideCat:true}});
+  } else if(g==='day'){
+    const todayDow=new Date().getDay();
+    // Start from today, go around the week
+    for(let k=0;k<7;k++){
+      const dw=(todayDow+k)%7;
+      const items=active.filter(p=>['session','daily'].includes(p.freq.type)||(p.freq.type==='weekly'&&(p.freq.days||[]).includes(dw)));
+      groups.push({title:(k===0?'Today · ':k===1?'Tomorrow · ':'')+DOW_LONG[dw],items,o:{},today:k===0});
+    }
+    groups.push({title:'Monthly',items:active.filter(p=>p.freq.type==='monthly'),o:{}});
+    groups.push({title:'Every few days',items:active.filter(p=>p.freq.type==='interval'),o:{}});
+  } else {
+    FREQ_ORDER.forEach(f=>groups.push({title:FREQ_NAMES[f],items:active.filter(p=>p.freq.type===f),o:{hideFreq:f!=='weekly'&&f!=='monthly'&&f!=='interval'}}));
+  }
+  const shown=groups.filter(x=>x.items.length);
+  if(!active.length){
+    h+=`<div class="card empty" style="margin-top:16px"><div class="big">📋</div><h2>${qx?'No matches':'No prayers yet'}</h2>
+      <p class="muted">${qx?'Try a different word.':'Tap + to add a prayer topic.'}</p></div>`;
+  }
+  shown.forEach(gr=>{
+    h+=`<div class="group"><h3>${gr.color?`<span class="dot" style="background:${esc(gr.color)}"></span>`:''}${esc(gr.title)}<span class="count">${gr.items.length}</span></h3>`+
+      gr.items.map(p=>itemHTML(p,gr.o)).join('')+`</div>`;
+  });
+  h+=`<div style="height:70px"></div>`;
+  app.innerHTML=h;
+  const s=$('#search'); s.oninput=()=>{listSearch=s.value;const pos=s.selectionStart;renderList(app);const n=$('#search');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}};
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S.prefs.listGroup=b.dataset.g;save();render();});
+  app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editPrayer(S.prayers.find(x=>x.id===b.dataset.edit)));
+}
+
+/* ---------- ANSWERED ---------- */
+function renderAnswered(app){
+  const list=S.prayers.filter(p=>p.answered).sort((a,b)=>(b.answered.date||'').localeCompare(a.answered.date||''));
+  let h=`<header class="top"><div class="eyebrow">Testimonies</div><h1>Answered Prayers</h1>
+    <p class="sub">${list.length?list.length+' answered — remember what God has done':'Answered prayers will be kept here'}</p></header>`;
+  if(!list.length) h+=`<div class="card empty"><div class="big">✨</div><h2>Nothing here yet</h2>
+    <p class="muted">When a prayer is answered, open it and tap <b>Mark as answered</b>. It moves here with the date and a note.</p></div>`;
+  h+=list.map(p=>{const c=catOf(p);return `<button class="item" data-ans="${p.id}" style="align-items:flex-start">
+    <span style="font-size:20px">✨</span><div class="body"><div class="t">${esc(p.title)}</div>
+    <div class="s">${esc(fmtDate(p.answered.date))}${c?' · '+esc(c.name):''}</div>
+    ${p.answered.note?`<div class="s" style="white-space:pre-wrap;color:var(--ink);margin-top:6px">${esc(p.answered.note)}</div>`:''}</div></button>`}).join('');
+  app.innerHTML=h;
+  app.querySelectorAll('[data-ans]').forEach(b=>b.onclick=()=>answeredSheet(S.prayers.find(x=>x.id===b.dataset.ans)));
+}
+function answeredSheet(p){
+  const el=sheet(`<h2>${esc(p.title)}</h2>
+    <div class="card stack"><div><span class="label">Answered on</span><input type="date" id="aDate" value="${esc(p.answered.date)}"></div>
+    <div><span class="label">How it was answered</span><textarea id="aNote">${esc(p.answered.note||'')}</textarea></div>
+    ${p.notes?`<div><span class="label">Original request</span><div style="white-space:pre-wrap">${esc(p.notes)}</div></div>`:''}
+    ${(p.updates||[]).length?`<div><span class="label">Journey</span>${timelineHTML(p,false)}</div>`:''}</div>
+    <button class="btn primary block" id="aSave" style="margin-top:14px">Save</button>
+    <button class="btn ghost block" id="aRestore" style="margin-top:10px">↩ Move back to active prayers</button>
+    <button class="btn danger block" id="aDel" style="margin-top:10px">Delete</button>`);
+  el.querySelector('#aSave').onclick=()=>{p.answered.date=el.querySelector('#aDate').value||ymd();p.answered.note=el.querySelector('#aNote').value.trim();p.updatedAt=Date.now();save();closeSheet();render();};
+  el.querySelector('#aRestore').onclick=()=>{p.answered=null;p.updatedAt=Date.now();save();closeSheet();render();toast('Moved back to active prayers');};
+  el.querySelector('#aDel').onclick=()=>{if(confirm('Delete “'+p.title+'” permanently?')){S.prayers=S.prayers.filter(x=>x!==p);save();closeSheet();render();}};
+}
+
+/* ---------- SETTINGS ---------- */
+function renderSettings(app){
+  const t=ymd(); const active=S.prayers.filter(isActive);
+  let h=`<header class="top"><div class="eyebrow">Settings</div><h1>Manage</h1></header>
+  <div class="card"><div class="stats">
+    <div><b>${active.length}</b><span>Active topics</span></div>
+    <div><b>${S.days[t]||0}</b><span>Prayed today</span></div>
+    <div><b>${streak()}</b><span>Day streak</span></div></div></div>
+
+  <div class="card" style="margin-top:12px"><span class="label">Prayer session</span>
+    <p class="small muted" style="margin:0 0 10px">Urgent (“every session”) topics come back each time you start praying. A new session starts when you open the app after ${SESSION_GAP_MIN}+ minutes away, or when you tap below.</p>
+    <button class="btn ghost block" data-act="newsession">↻ Start a new session now</button></div>
+
+  <div class="card" style="margin-top:12px"><span class="label">Categories</span>
+    ${S.categories.map(c=>`<button class="item" data-cat="${c.id}"><span class="dot" style="background:${esc(c.color)};width:14px;height:14px"></span>
+      <div class="body"><div class="t">${esc(c.name)}</div><div class="s">${S.prayers.filter(p=>p.catId===c.id&&isActive(p)).length} prayers</div></div><span class="muted">Edit ›</span></button>`).join('')}
+    <button class="btn block" data-act="addcat" style="margin-top:10px">+ Add category</button></div>
+
+  <div class="card" style="margin-top:12px"><span class="label">Backup</span>
+    <p class="small muted" style="margin:0 0 10px">Your prayers are stored only in this browser on this device. Export regularly so you never lose them, and use Import to move them to another phone.<br>
+    Last export: <b>${S.lastExport?esc(fmtDate(S.lastExport.slice(0,10))):'never'}</b></p>
+    <div class="row"><button class="btn primary grow" data-act="export">⬇ Export</button><button class="btn grow" data-act="import">⬆ Import</button></div></div>
+
+  <div class="card" style="margin-top:12px"><span class="label">Text size</span>
+    <div class="row"><button class="btn grow" data-act="tsdown">A− Smaller</button><b style="min-width:56px;text-align:center">${Math.round((S.prefs.ts||1)*100)}%</b><button class="btn grow" data-act="tsup">A+ Larger</button></div></div>
+
+  <div class="card" style="margin-top:12px"><span class="label">Appearance</span>
+    <div class="seg">${['auto','light','dark'].map(m=>`<button data-theme-btn="${m}" class="${S.prefs.theme===m?'on':''}">${m==='auto'?'Auto':m==='light'?'☀️ Light':'🌙 Dark'}</button>`).join('')}</div></div>
+
+  <div class="card" style="margin-top:12px"><span class="label">Install</span>
+    <p class="small muted" style="margin:0">On iPhone: tap Share → <b>Add to Home Screen</b>. On Android (Chrome): tap ⋮ → <b>Add to Home screen</b>. It will then open like an app, and works even without internet.</p></div>
+
+  <button class="btn danger block" data-act="reset" style="margin-top:18px">Erase all data</button>
+  <footer>My Prayers · stored privately on this device</footer>`;
+  app.innerHTML=h;
+  bindCommon(app);
+  app.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>editCategory(S.categories.find(c=>c.id===b.dataset.cat)));
+  app.querySelectorAll('[data-theme-btn]').forEach(b=>b.onclick=()=>{S.prefs.theme=b.dataset.themeBtn;save();applyTheme();render();});
+}
+
+function bindCommon(root){
+  root.querySelectorAll('[data-act]').forEach(b=>{
+    const a=b.dataset.act;
+    b.onclick=()=>{
+      if(a==='add') editPrayer(null);
+      else if(a==='export') exportData();
+      else if(a==='import') $('#importFile').click();
+      else if(a==='snooze'){S.backupSnooze=ymd();save();render();}
+      else if(a==='newsession'){newSession();render();toast('New session started');}
+      else if(a==='addcat') editCategory(null);
+      else if(a==='tsup'){stepTS(1); if(tab==='settings') render();}
+      else if(a==='tsdown'){stepTS(-1); if(tab==='settings') render();}
+      else if(a==='reset'){ if(confirm('Erase ALL prayers, categories and history on this device? This cannot be undone. (Export first if unsure.)')){localStorage.removeItem(KEY);S=defaults();newSession();save();render();toast('All data erased');} }
+    };
+  });
+}
+
+/* ---------- sheet ---------- */
+function sheet(inner){
+  closeSheet();
+  const bd=document.createElement('div'); bd.className='backdrop'; bd.id='backdrop';
+  bd.innerHTML=`<div class="sheet" role="dialog"><div class="grab"></div>${inner}</div>`;
+  bd.addEventListener('click',e=>{if(e.target===bd) closeSheet();});
+  document.body.appendChild(bd); document.body.style.overflow='hidden';
+  return bd.querySelector('.sheet');
+}
+function closeSheet(){const b=$('#backdrop'); if(b) b.remove(); document.body.style.overflow='';}
+
+/* ---------- edit prayer ---------- */
+function editPrayer(p,tpl){
+  const isNew=!p; const src=p||tpl||null; const t=ymd(); const td=new Date();
+  const f=src?JSON.parse(JSON.stringify(src.freq)):{type:'daily'};
+  if(!f.days) f.days=[td.getDay()];
+  if(!f.dom) f.dom=td.getDate();
+  if(!f.n) f.n=2;
+  if(!f.start) f.start=t;
+  let catId=src?src.catId:(S.categories[0]||{}).id||null;
+  const catOpts=()=>S.categories.map(c=>`<option value="${c.id}" ${c.id===catId?'selected':''}>${esc(c.name)}</option>`).join('')+
+    `<option value="" ${!catId?'selected':''}>Uncategorised</option><option value="__new">+ New category…</option>`;
+  const el=sheet(`<h2>${p?'Edit prayer':tpl?'Copy of prayer':'New prayer'}</h2>
+    <div class="field"><span class="label">Prayer topic</span><input type="text" id="fTitle" maxlength="140" placeholder="e.g. Mum’s health" value="${esc(src?src.title:'')}"></div>
+    <div class="field"><span class="label">Notes <small>(optional — details, verse, names)</small></span><textarea id="fNotes" placeholder="What to pray for…">${esc(src?src.notes||'':'')}</textarea></div>
+    <div class="field"><span class="label">Category</span><select id="fCat">${catOpts()}</select></div>
+    <div class="field"><span class="label">How often</span>
+      <select id="fType">${FREQ_ORDER.map(k=>`<option value="${k}" ${f.type===k?'selected':''}>${FREQ_NAMES[k]}</option>`).join('')}</select>
+      <p class="small muted" id="fHelp" style="margin:8px 2px 0"></p>
+      <div id="fExtra" style="margin-top:10px"></div></div>
+    <details class="field" ${src&&(src.pausedUntil||src.endDate)?'open':''}><summary class="label" style="cursor:pointer">More options ▾</summary>
+      <div class="field"><span class="label">Pause until <small>(comes back on this date)</small></span>
+        <div class="row"><input type="date" id="fPause" class="grow" value="${esc(src&&src.pausedUntil||'')}"><button class="btn" type="button" data-clear="fPause">Clear</button></div></div>
+      <div class="field"><span class="label">Stop after <small>(for temporary needs)</small></span>
+        <div class="row"><input type="date" id="fEnd" class="grow" value="${esc(src&&src.endDate||'')}"><button class="btn" type="button" data-clear="fEnd">Clear</button></div></div>
+    </details>
+    <button class="btn primary block" id="fSave" style="margin-top:18px">${isNew?'Add prayer':'Save changes'}</button>
+    ${isNew?'':`<div class="row" style="margin-top:10px">
+      ${dueToday(p)&&!isDoneNow(p)?'<button class="btn grow" id="fPrayed">✓ Mark prayed</button>':''}
+      <button class="btn ghost grow" id="fAnswer">✨ Mark as answered</button></div>
+      <button class="btn block" id="fDup" style="margin-top:10px">⧉ Duplicate as new topic</button>
+      <button class="btn danger block" id="fDel" style="margin-top:10px">Delete prayer</button>
+      <div class="field" style="margin-top:22px"><span class="label">📝 Updates</span>
+        <div class="row"><input type="text" id="fUpd" class="grow" maxlength="500" placeholder="Add a short update…"><button class="btn primary" type="button" id="fUpdAdd">Add</button></div>
+        <div id="fUpdList">${timelineHTML(p,true)}</div></div>`}`);
+
+  const help={session:'Shows every time you pray, even if you prayed earlier today. For urgent needs — until it’s answered.',
+    daily:'Shows once a day. Once prayed, it waits until tomorrow.',weekly:'Shows only on the days you pick.',
+    monthly:'Shows once a month on the date you pick (last day of the month for short months).',interval:'Shows every few days, counting from the start date.'};
+  function drawExtra(){
+    el.querySelector('#fHelp').textContent=help[f.type];
+    const x=el.querySelector('#fExtra');
+    if(f.type==='weekly'){
+      x.innerHTML=`<div class="days">${[1,2,3,4,5,6,0].map(i=>`<button type="button" data-d="${i}" class="${f.days.includes(i)?'on':''}">${DOW[i].slice(0,2)}</button>`).join('')}</div>`;
+      x.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=+b.dataset.d; f.days=f.days.includes(i)?f.days.filter(z=>z!==i):f.days.concat(i); b.classList.toggle('on');});
+    } else if(f.type==='monthly'){
+      x.innerHTML=`<div class="row"><span class="muted">On day</span><select id="fDom" class="grow">${Array.from({length:31},(_,i)=>`<option ${+f.dom===i+1?'selected':''}>${i+1}</option>`).join('')}</select><span class="muted">of each month</span></div>`;
+      x.querySelector('#fDom').onchange=e=>f.dom=+e.target.value;
+    } else if(f.type==='interval'){
+      x.innerHTML=`<div class="row"><span class="muted">Every</span><input type="number" id="fN" min="1" max="365" value="${esc(f.n)}" style="width:90px"><span class="muted">days, starting</span></div>
+        <input type="date" id="fStart" value="${esc(f.start)}" style="margin-top:8px">`;
+      x.querySelector('#fN').oninput=e=>f.n=Math.max(1,parseInt(e.target.value)||1);
+      x.querySelector('#fStart').onchange=e=>f.start=e.target.value||t;
+    } else x.innerHTML='';
+  }
+  drawExtra();
+  el.querySelector('#fType').onchange=e=>{f.type=e.target.value;drawExtra();};
+  const sel=el.querySelector('#fCat');
+  sel.onchange=()=>{
+    if(sel.value==='__new'){
+      const name=(prompt('New category name')||'').trim();
+      if(name){const c={id:uid(),name,color:COLORS[S.categories.length%COLORS.length]};S.categories.push(c);save();catId=c.id;}
+      sel.innerHTML=catOpts();
+    } else catId=sel.value||null;
+  };
+  el.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{el.querySelector('#'+b.dataset.clear).value='';});
+  el.querySelector('#fSave').onclick=()=>{
+    const title=el.querySelector('#fTitle').value.trim();
+    if(!title){el.querySelector('#fTitle').focus();toast('Please enter a prayer topic');return;}
+    if(f.type==='weekly'&&!f.days.length){toast('Pick at least one day');return;}
+    const clean={type:f.type};
+    if(f.type==='weekly') clean.days=f.days.slice().sort();
+    if(f.type==='monthly') clean.dom=+f.dom;
+    if(f.type==='interval'){clean.n=Math.max(1,+f.n||1);clean.start=f.start||t;}
+    const data={title,notes:el.querySelector('#fNotes').value.trim(),catId:catId||null,freq:clean,
+      pausedUntil:el.querySelector('#fPause').value||null,endDate:el.querySelector('#fEnd').value||null,updatedAt:Date.now()};
+    if(isNew){S.prayers.push(Object.assign({id:uid(),createdAt:Date.now(),count:0,lastPrayedDate:null,answered:null,updates:[]},data));toast('Prayer added');}
+    else {Object.assign(p,data); toast('Saved');}
+    save();closeSheet();render();
+  };
+  if(!isNew){
+    const mp=el.querySelector('#fPrayed'); if(mp) mp.onclick=()=>{markPrayed(p);closeSheet();render();};
+    el.querySelector('#fAnswer').onclick=()=>markAnswered(p);
+    el.querySelector('#fDup').onclick=()=>{closeSheet(); editPrayer(null,Object.assign({},p,{title:p.title+' (copy)'}));};
+    const redraw=()=>{el.querySelector('#fUpdList').innerHTML=timelineHTML(p,true); bindTimeline(el,p,redraw);};
+    bindTimeline(el,p,redraw);
+    const addU=()=>{const i=el.querySelector('#fUpd'); const t=i.value.trim(); if(!t) return; addUpdate(p,t); i.value=''; redraw(); toast('Update saved');};
+    el.querySelector('#fUpdAdd').onclick=addU;
+    el.querySelector('#fUpd').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addU();}};
+    el.querySelector('#fDel').onclick=()=>{
+      if(confirm('Delete “'+p.title+'”? This cannot be undone.\n\n(Tip: if it was answered, use “Mark as answered” instead to keep it.)')){
+        S.prayers=S.prayers.filter(x=>x!==p);save();closeSheet();render();toast('Prayer deleted');}
+    };
+  }
+  if(isNew) setTimeout(()=>el.querySelector('#fTitle').focus(),250);
+}
+function markAnswered(p){
+  const el=sheet(`<h2>✨ Prayer answered</h2><p class="muted" style="text-align:center;margin-top:-6px">${esc(p.title)}</p>
+    <div class="field"><span class="label">Date</span><input type="date" id="aDate" value="${ymd()}"></div>
+    <div class="field"><span class="label">How was it answered? <small>(optional)</small></span><textarea id="aNote" placeholder="Write down what happened…"></textarea></div>
+    <button class="btn primary block" id="aOk" style="margin-top:16px">Save to Answered</button>
+    <button class="btn block" id="aCancel" style="margin-top:10px">Cancel</button>`);
+  el.querySelector('#aOk').onclick=()=>{p.answered={date:el.querySelector('#aDate').value||ymd(),note:el.querySelector('#aNote').value.trim()};p.updatedAt=Date.now();save();closeSheet();render();toast('Praise God! Moved to Answered ✨');};
+  el.querySelector('#aCancel').onclick=()=>{closeSheet();editPrayer(p);};
+}
+
+/* ---------- categories ---------- */
+function editCategory(c){
+  const isNew=!c; let color=c?c.color:COLORS[S.categories.length%COLORS.length];
+  const n=c?S.prayers.filter(p=>p.catId===c.id).length:0;
+  const el=sheet(`<h2>${isNew?'New category':'Edit category'}</h2>
+    <div class="field"><span class="label">Name</span><input type="text" id="cName" maxlength="40" value="${esc(c?c.name:'')}" placeholder="e.g. Missions"></div>
+    <div class="field"><span class="label">Colour</span><div class="colors">${COLORS.map(x=>`<button type="button" data-c="${x}" style="background:${x}" class="${x===color?'on':''}" aria-label="colour"></button>`).join('')}</div></div>
+    ${isNew?'':`<div class="row" style="margin-top:16px"><button class="btn grow" id="cUp">↑ Move up</button><button class="btn grow" id="cDown">↓ Move down</button></div>`}
+    <button class="btn primary block" id="cSave" style="margin-top:16px">${isNew?'Add category':'Save'}</button>
+    ${isNew?'':`<button class="btn danger block" id="cDel" style="margin-top:10px">Delete category</button>`}`);
+  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{color=b.dataset.c;el.querySelectorAll('[data-c]').forEach(z=>z.classList.toggle('on',z===b));});
+  el.querySelector('#cSave').onclick=()=>{
+    const name=el.querySelector('#cName').value.trim(); if(!name){toast('Please enter a name');return;}
+    if(isNew) S.categories.push({id:uid(),name,color}); else {c.name=name;c.color=color;}
+    save();closeSheet();render();
+  };
+  if(!isNew){
+    const move=d=>{const i=S.categories.indexOf(c),j=i+d; if(j<0||j>=S.categories.length) return; [S.categories[i],S.categories[j]]=[S.categories[j],S.categories[i]]; save(); render(); toast('Moved');};
+    el.querySelector('#cUp').onclick=()=>move(-1);
+    el.querySelector('#cDown').onclick=()=>move(1);
+    el.querySelector('#cDel').onclick=()=>{
+      if(confirm('Delete category “'+c.name+'”?'+(n?`\n\nIts ${n} prayer(s) will be kept and moved to “Uncategorised”.`:''))){
+        S.prayers.forEach(p=>{if(p.catId===c.id)p.catId=null;}); S.categories=S.categories.filter(x=>x!==c); save();closeSheet();render();}
+    };
+  }
+}
+
+/* ---------- import / export ---------- */
+async function exportData(){
+  const out={app:'MyPrayers',version:1,exportedAt:new Date().toISOString(),categories:S.categories,prayers:S.prayers,days:S.days,prefs:S.prefs};
+  const json=JSON.stringify(out,null,2);
+  const name='prayers-backup-'+ymd()+'.json';
+  const blob=new Blob([json],{type:'application/json'});
+  let shared=false;
+  try{
+    const file=new File([blob],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
+      await navigator.share({files:[file],title:'Prayer backup'}); shared=true;
+    }
+  }catch(e){ if(e&&e.name==='AbortError') return; }
+  if(!shared){
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+  }
+  S.lastExport=new Date().toISOString(); save(); render(); toast('Backup exported ('+S.prayers.length+' prayers)');
+}
+$('#importFile').onchange=e=>{
+  const file=e.target.files[0]; e.target.value=''; if(!file) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    let d; try{d=JSON.parse(r.result);}catch(err){toast('That file isn’t a valid backup');return;}
+    if(!d||!Array.isArray(d.prayers)){toast('No prayers found in that file');return;}
+    const el=sheet(`<h2>Import backup</h2>
+      <p class="muted" style="text-align:center">Found <b>${d.prayers.length}</b> prayers and <b>${(d.categories||[]).length}</b> categories${d.exportedAt?` from ${esc(fmtDate(d.exportedAt.slice(0,10)))}`:''}.</p>
+      <button class="btn primary block" id="iMerge" style="margin-top:10px">Merge with my current prayers</button>
+      <p class="small muted" style="margin:6px 4px 14px">Adds anything new and updates prayers that are newer in the backup. Nothing is removed.</p>
+      <button class="btn danger block" id="iReplace">Replace everything</button>
+      <p class="small muted" style="margin:6px 4px 14px">Your current ${S.prayers.length} prayers on this device will be replaced by the backup.</p>
+      <button class="btn block" id="iCancel">Cancel</button>`);
+    el.querySelector('#iCancel').onclick=closeSheet;
+    el.querySelector('#iReplace').onclick=()=>{
+      if(!confirm('Replace all prayers on this device with the backup?')) return;
+      const keepPrefs=S.prefs, keepExport=S.lastExport;
+      S=normalize({categories:d.categories||[],prayers:d.prayers,days:d.days||{},prefs:Object.assign({},keepPrefs),lastExport:keepExport});
+      newSession(); save(); closeSheet(); render(); toast('Backup restored');
+    };
+    el.querySelector('#iMerge').onclick=()=>{
+      let added=0,updated=0;
+      (d.categories||[]).forEach(c=>{
+        if(S.categories.some(x=>x.id===c.id)) return;
+        const byName=S.categories.find(x=>x.name.toLowerCase()===String(c.name).toLowerCase());
+        if(byName){ d.prayers.forEach(p=>{if(p.catId===c.id)p.catId=byName.id;}); }
+        else S.categories.push({id:c.id||uid(),name:c.name||'Category',color:c.color||COLORS[0]});
+      });
+      d.prayers.forEach(p=>{
+        if(!p||!p.title) return; p.freq=p.freq||{type:'daily'};
+        const ex=S.prayers.find(x=>x.id===p.id);
+        if(!ex){S.prayers.push(p);added++;}
+        else if((p.updatedAt||0)>(ex.updatedAt||0)||(p.lastPrayedDate||'')>(ex.lastPrayedDate||'')){
+          Object.assign(ex,p); updated++;
+        }
+      });
+      Object.entries(d.days||{}).forEach(([k,v])=>{S.days[k]=Math.max(S.days[k]||0,v);});
+      save(); closeSheet(); render(); toast(`Imported: ${added} added, ${updated} updated`);
+    };
+  };
+  r.readAsText(file);
+};
+
+/* ---------- lifecycle ---------- */
+let lastDay=ymd();
+function onReturn(){
+  const changed=ensureSession();
+  if(changed||ymd()!==lastDay){lastDay=ymd(); if(tab==='pray'&&!$('#backdrop')) render();}
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ onReturn(); if(focusOn) lockOn(); } else touch(); });
+window.addEventListener('focus',onReturn);
+
+applyTheme();
+applyTS();
+ensureSession();
+render();
+if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+})();
+</script>
+</body>
+</html>
