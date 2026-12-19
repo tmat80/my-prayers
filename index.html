@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>My Prayers</title>
 <meta name="theme-color" content="#f4ede2">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -121,7 +121,7 @@ details.done-list summary::-webkit-details-marker{display:none}
 
 /* sheet */
 .backdrop{position:fixed;inset:0;background:rgba(20,14,6,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
-.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;
   padding:8px 16px calc(20px + env(safe-area-inset-bottom));animation:up .25s ease-out}
 .sheet .grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 10px}
 .sheet h2{font-size:21px;margin:4px 0 14px;text-align:center}
@@ -145,6 +145,15 @@ details.done-list summary::-webkit-details-marker{display:none}
 footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px}
 .hidden{display:none!important}
 
+/* top-anchored pop-up (for typing) */
+.backdrop.top{align-items:flex-start}
+.sheet.top{border-radius:0 0 22px 22px;padding-top:calc(14px + env(safe-area-inset-top));animation:down .25s ease-out}
+@keyframes down{from{transform:translateY(-40px);opacity:.4}to{transform:none;opacity:1}}
+/* simple interface */
+html.simple .fo{display:none!important}
+.cardicons{margin-left:auto;display:flex;gap:6px}
+.cardicons button{width:38px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:16px;color:var(--link);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.toast.bottom{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 /* category pray button */
 .group h3 .catpray{margin-left:8px;width:40px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .group h3 .catpray:active{transform:scale(.94)}
@@ -368,6 +377,8 @@ function summaryHTML(){
   const dur=mins<1?'under a minute':mins===1?'1 minute':mins<60?mins+' minutes':Math.floor(mins/60)+' h '+(mins%60)+' min';
   return `<p class="summary">You prayed for <b>${n} topic${n>1?'s':''}</b> in <b>${dur}</b> 🙏</p>`;
 }
+function isSimple(){return S.prefs.ui==='simple';}
+function applyUI(){document.documentElement.classList.toggle('simple',isSimple());}
 /* text size */
 const TS=[0.9,1,1.15,1.3,1.5,1.75];
 function applyTS(){document.documentElement.style.setProperty('--ts',S.prefs.ts||1);}
@@ -390,7 +401,7 @@ function streak(){
 let toastTimer;
 function toast(msg,undo){
   document.querySelectorAll('.toast').forEach(e=>e.remove()); clearTimeout(toastTimer);
-  const el=document.createElement('div'); el.className='toast';
+  const el=document.createElement('div'); el.className='toast'+(focusOn?' bottom':'');
   el.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button>Undo</button>':'');
   if(undo) el.querySelector('button').onclick=()=>{el.remove();undo();};
   document.body.appendChild(el); toastTimer=setTimeout(()=>el.remove(),undo?5000:2600);
@@ -434,16 +445,15 @@ function catChip(p){const c=catOf(p);return c?`<span class="chip"><span class="d
 
 function latestUpdate(p){
   const u=(p.updates||[])[0]; if(!u) return '';
-  return `<div class="latest"><div class="when">Update · ${esc(fmtDate(u.date))}</div>${esc(u.text)}</div>`;
+  return `<div class="latest fo"><div class="when">Update · ${esc(fmtDate(u.date))}</div>${esc(u.text)}</div>`;
 }
 function cardHTML(p,q){
   return `<div class="card pcard" id="pcard">
       <div class="meta">${catChip(p)}${p.freq.type==='session'?'<span class="badge urgent">Urgent</span>':''}
-        <span class="muted small" style="margin-left:auto">${q.length} left</span></div>
+        <span class="cardicons"><button data-act="editcur" aria-label="Edit">✎</button><button class="fo" data-act="updcur" aria-label="Add update">📝</button></span></div>
       <div class="title">${esc(p.title)}</div>
       <div class="notes">${esc(p.notes||'')}${latestUpdate(p)}</div>
-      <div class="foot">${esc(freqLabel(p))} · last prayed ${esc(ago(p.lastPrayedDate))}${p.count?` · ${p.count}×`:''}</div>
-      <div class="cardlinks"><button class="linkbtn" data-act="editcur">✎ Edit</button><button class="linkbtn" data-act="updcur">📝 Add update</button></div>
+      <div class="foot fo">${esc(freqLabel(p))} · last prayed ${esc(ago(p.lastPrayedDate))}${p.count?` · ${p.count}×`:''}</div>
     </div>`;
 }
 function renderPray(app){
@@ -453,12 +463,12 @@ function renderPray(app){
   const dateStr=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
   const pct=total?Math.round(done.length/total*100):0;
   const cur=q[0];
-  if(extra&&cur&&(S.prefs.prayMode==='cards'||focusOn)){extra.current=cur.id; extra.cardAt=extra.cardAt||Date.now();}
-  else if(!extra&&cur&&S.session&&(S.prefs.prayMode==='cards'||focusOn)&&S.session.current!==cur.id){S.session.current=cur.id; S.session.cardAt=S.session.cardAt||Date.now(); save();}
+  if(extra&&cur&&(S.prefs.prayMode==='cards'||isSimple()||focusOn)){extra.current=cur.id; extra.cardAt=extra.cardAt||Date.now();}
+  else if(!extra&&cur&&S.session&&(S.prefs.prayMode==='cards'||isSimple()||focusOn)&&S.session.current!==cur.id){S.session.current=cur.id; S.session.cardAt=S.session.cardAt||Date.now(); save();}
 
   if(focusOn){
     let h=`<div class="focuswrap"><div class="ftop"><div class="eyebrow">${q.length?`${done.length+1} of ${total}`:'Done'}</div>
-      <button class="iconbtn" data-act="tsdown" aria-label="Smaller text">A−</button><button class="iconbtn" data-act="tsup" aria-label="Larger text">A+</button>
+      <button class="iconbtn" data-act="tsdown" aria-label="Smaller text" style="font-size:13px">A−</button><button class="iconbtn" data-act="tsup" aria-label="Larger text" style="font-size:20px;font-weight:600">A+</button>
       <button class="iconbtn" data-act="exitfocus" aria-label="Exit focus">✕</button></div>
       <div class="progress" style="max-width:640px;width:100%;margin:0 auto 14px"><i style="width:${pct}%"></i></div><div class="fbody">`;
     if(cur){
@@ -486,8 +496,7 @@ function renderPray(app){
       <button class="btn primary block" data-act="add" style="margin-top:10px">+ Add your first prayer</button>
       <button class="btn block" data-act="import" style="margin-top:10px">Import a backup</button></div>`;
   } else {
-    h+=`<div class="toolbar"><button class="btn" data-act="tsdown" aria-label="Smaller text">A−</button><button class="btn" data-act="tsup" aria-label="Larger text">A+</button>
-      <span class="sp"></span>${extra?'<button class="btn" data-act="endextra">✕ End</button>':'<button class="btn" data-act="add">+ Add</button>'}${q.length?'<button class="btn ghost" data-act="focus">⛶ Focus</button>':''}</div>`;
+    h+=`<div class="toolbar"><span class="sp"></span>${extra?'<button class="btn" data-act="endextra">✕ End</button>':'<button class="btn" data-act="add">+ Add</button>'}${q.length?'<button class="btn ghost" data-act="focus">⛶ Focus</button>':''}</div>`;
     if(!q.length){
       if(extra){
         h+=`<div class="card empty"><div class="big">🙏</div><h2>Amen</h2>${summaryHTML()}
@@ -502,15 +511,15 @@ function renderPray(app){
         <button class="btn ghost block" data-act="newsession" style="margin-top:12px">↻ Start a new session</button></div>`;
       }
     } else {
-      h+=`<div class="seg" style="margin-bottom:12px">
+      h+=`<div class="seg fo" style="margin-bottom:12px">
         <button data-mode="cards" class="${S.prefs.prayMode==='cards'?'on':''}">🃏 One at a time</button>
         <button data-mode="list" class="${S.prefs.prayMode==='list'?'on':''}">☰ Checklist</button></div>`;
-      if(S.prefs.prayMode==='cards'){
+      if(S.prefs.prayMode==='cards'||isSimple()){
         h+=cardHTML(cur,q)+`<div class="actions"><button class="btn" data-act="later">Later</button>
             <button class="btn primary" data-act="prayed">✓ Prayed</button></div>
-          <div class="swipehint">Swipe right for prayed · left for later</div>`;
+          <div class="swipehint fo">Swipe right for prayed · left for later</div>`;
         if(q.length>1){
-          h+=`<div class="group"><h3>Up next</h3>`+q.slice(1,6).map(x=>`<div class="item"><span class="dot" style="background:${esc((catOf(x)||{}).color||'#999')}"></span>
+          h+=`<div class="group fo"><h3>Up next</h3>`+q.slice(1,6).map(x=>`<div class="item"><span class="dot" style="background:${esc((catOf(x)||{}).color||'#999')}"></span>
             <div class="body"><div class="t">${esc(x.title)}</div></div>${x.freq.type==='session'?'<span class="badge urgent">Urgent</span>':''}</div>`).join('')
             +(q.length>6?`<p class="muted small" style="margin:8px 4px">+ ${q.length-6} more</p>`:'')+`</div>`;
         }
@@ -573,10 +582,10 @@ function bindTimeline(el,p,redraw){
 }
 function updateSheet(p){
   const el=sheet(`<h2>📝 Update</h2><p class="muted" style="text-align:center;margin-top:-6px">${esc(p.title)}</p>
-    <textarea id="uText" placeholder="What’s happened? e.g. Surgery went well, recovering slowly"></textarea>
+    <textarea id="uText" rows="3" style="min-height:84px" placeholder="What’s happened? e.g. Surgery went well, recovering slowly"></textarea>
     <button class="btn primary block" id="uSave" style="margin-top:12px">Save update</button>
     <button class="btn block" id="uCancel" style="margin-top:10px">Back to prayer</button>
-    <div class="field"><span class="label">Earlier updates</span><div id="uList">${timelineHTML(p,true)}</div></div>`);
+    <div class="field"><span class="label">Earlier updates</span><div id="uList">${timelineHTML(p,true)}</div></div>`,{top:true});
   const redraw=()=>{el.querySelector('#uList').innerHTML=timelineHTML(p,true); bindTimeline(el,p,redraw);};
   bindTimeline(el,p,redraw);
   el.querySelector('#uSave').onclick=()=>{const t=el.querySelector('#uText').value.trim(); if(!t){toast('Write a short update first');return;}
@@ -686,7 +695,7 @@ function answeredSheet(p){
     <div class="card stack"><div><span class="label">Answered on</span><input type="date" id="aDate" value="${esc(p.answered.date)}"></div>
     <div><span class="label">How it was answered</span><textarea id="aNote">${esc(p.answered.note||'')}</textarea></div>
     ${p.notes?`<div><span class="label">Original request</span><div style="white-space:pre-wrap">${esc(p.notes)}</div></div>`:''}
-    ${(p.updates||[]).length?`<div><span class="label">Journey</span>${timelineHTML(p,false)}</div>`:''}</div>
+    ${(p.updates||[]).length?`<div class="fo"><span class="label">Journey</span>${timelineHTML(p,false)}</div>`:''}</div>
     <button class="btn primary block" id="aSave" style="margin-top:14px">Save</button>
     <button class="btn ghost block" id="aRestore" style="margin-top:10px">↩ Move back to active prayers</button>
     <button class="btn danger block" id="aDel" style="margin-top:10px">Delete</button>`);
@@ -699,7 +708,11 @@ function answeredSheet(p){
 function renderSettings(app){
   const t=ymd(); const active=S.prayers.filter(isActive);
   let h=`<header class="top"><div class="eyebrow">Settings</div><h1>Manage</h1></header>
-  <div class="card"><div class="stats">
+  <div class="card"><span class="label">Interface</span>
+    <div class="seg"><button data-ui="simple" class="${isSimple()?'on':''}">Simple</button><button data-ui="full" class="${isSimple()?'':'on'}">Full</button></div>
+    <p class="small muted" style="margin:8px 2px 0">${isSimple()?'Just the essentials: pray, add, edit and organise. Switch to Full any time — nothing is lost.':'All features: updates, checklist view, up next, pause and end dates, duplicate and stats.'}</p></div>
+
+  <div class="card fo" style="margin-top:12px"><div class="stats">
     <div><b>${active.length}</b><span>Active topics</span></div>
     <div><b>${S.days[t]||0}</b><span>Prayed today</span></div>
     <div><b>${streak()}</b><span>Day streak</span></div></div></div>
@@ -719,7 +732,7 @@ function renderSettings(app){
     <div class="row"><button class="btn primary grow" data-act="export">⬇ Export</button><button class="btn grow" data-act="import">⬆ Import</button></div></div>
 
   <div class="card" style="margin-top:12px"><span class="label">Text size</span>
-    <div class="row"><button class="btn grow" data-act="tsdown">A− Smaller</button><b style="min-width:56px;text-align:center">${Math.round((S.prefs.ts||1)*100)}%</b><button class="btn grow" data-act="tsup">A+ Larger</button></div></div>
+    <div class="row"><button class="btn grow" data-act="tsdown"><span style="font-size:13px">A−</span> Smaller</button><b style="min-width:56px;text-align:center">${Math.round((S.prefs.ts||1)*100)}%</b><button class="btn grow" data-act="tsup"><span style="font-size:20px;font-weight:600">A+</span> Larger</button></div></div>
 
   <div class="card" style="margin-top:12px"><span class="label">Appearance</span>
     <div class="seg">${['auto','light','dark'].map(m=>`<button data-theme-btn="${m}" class="${S.prefs.theme===m?'on':''}">${m==='auto'?'Auto':m==='light'?'☀️ Light':'🌙 Dark'}</button>`).join('')}</div></div>
@@ -732,6 +745,7 @@ function renderSettings(app){
   app.innerHTML=h;
   bindCommon(app);
   app.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>editCategory(S.categories.find(c=>c.id===b.dataset.cat)));
+  app.querySelectorAll('[data-ui]').forEach(b=>b.onclick=()=>{S.prefs.ui=b.dataset.ui;save();applyUI();render();toast(b.dataset.ui==='simple'?'Simple interface':'Full interface');});
   app.querySelectorAll('[data-theme-btn]').forEach(b=>b.onclick=()=>{S.prefs.theme=b.dataset.themeBtn;save();applyTheme();render();});
 }
 
@@ -753,15 +767,21 @@ function bindCommon(root){
 }
 
 /* ---------- sheet ---------- */
-function sheet(inner){
+let vvFit=null;
+function sheet(inner,opts={}){
   closeSheet();
-  const bd=document.createElement('div'); bd.className='backdrop'; bd.id='backdrop';
-  bd.innerHTML=`<div class="sheet" role="dialog"><div class="grab"></div>${inner}</div>`;
+  const bd=document.createElement('div'); bd.className='backdrop'+(opts.top?' top':''); bd.id='backdrop';
+  bd.innerHTML=`<div class="sheet${opts.top?' top':''}" role="dialog">${opts.top?'':'<div class="grab"></div>'}${inner}</div>`;
   bd.addEventListener('click',e=>{if(e.target===bd) closeSheet();});
   document.body.appendChild(bd); document.body.style.overflow='hidden';
+  // keep the pop-up inside the part of the screen the keyboard doesn't cover
+  const vv=window.visualViewport;
+  if(vv){ vvFit=()=>{bd.style.top=vv.offsetTop+'px'; bd.style.height=vv.height+'px'; bd.style.bottom='auto';};
+    vv.addEventListener('resize',vvFit); vv.addEventListener('scroll',vvFit); vvFit(); }
   return bd.querySelector('.sheet');
 }
-function closeSheet(){const b=$('#backdrop'); if(b) b.remove(); document.body.style.overflow='';}
+function closeSheet(){const b=$('#backdrop'); if(b) b.remove(); document.body.style.overflow='';
+  const vv=window.visualViewport; if(vv&&vvFit){vv.removeEventListener('resize',vvFit);vv.removeEventListener('scroll',vvFit);vvFit=null;}}
 
 /* ---------- edit prayer ---------- */
 function editPrayer(p,tpl){
@@ -782,7 +802,7 @@ function editPrayer(p,tpl){
       <select id="fType">${FREQ_ORDER.map(k=>`<option value="${k}" ${f.type===k?'selected':''}>${FREQ_NAMES[k]}</option>`).join('')}</select>
       <p class="small muted" id="fHelp" style="margin:8px 2px 0"></p>
       <div id="fExtra" style="margin-top:10px"></div></div>
-    <details class="field" ${src&&(src.pausedUntil||src.endDate)?'open':''}><summary class="label" style="cursor:pointer">More options ▾</summary>
+    <details class="field fo" ${src&&(src.pausedUntil||src.endDate)?'open':''}><summary class="label" style="cursor:pointer">More options ▾</summary>
       <div class="field"><span class="label">Pause until <small>(comes back on this date)</small></span>
         <div class="row"><input type="date" id="fPause" class="grow" value="${esc(src&&src.pausedUntil||'')}"><button class="btn" type="button" data-clear="fPause">Clear</button></div></div>
       <div class="field"><span class="label">Stop after <small>(for temporary needs)</small></span>
@@ -792,9 +812,9 @@ function editPrayer(p,tpl){
     ${isNew?'':`<div class="row" style="margin-top:10px">
       ${dueToday(p)&&!isDoneNow(p)?'<button class="btn grow" id="fPrayed">✓ Mark prayed</button>':''}
       <button class="btn ghost grow" id="fAnswer">✨ Mark as answered</button></div>
-      <button class="btn block" id="fDup" style="margin-top:10px">⧉ Duplicate as new topic</button>
+      <button class="btn block fo" id="fDup" style="margin-top:10px">⧉ Duplicate as new topic</button>
       <button class="btn danger block" id="fDel" style="margin-top:10px">Delete prayer</button>
-      <div class="field" style="margin-top:22px"><span class="label">📝 Updates</span>
+      <div class="field fo" style="margin-top:22px"><span class="label">📝 Updates</span>
         <div class="row"><input type="text" id="fUpd" class="grow" maxlength="500" placeholder="Add a short update…"><button class="btn primary" type="button" id="fUpdAdd">Add</button></div>
         <div id="fUpdList">${timelineHTML(p,true)}</div></div>`}`);
 
@@ -968,6 +988,7 @@ window.addEventListener('focus',onReturn);
 
 applyTheme();
 applyTS();
+applyUI();
 ensureSession();
 render();
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){
