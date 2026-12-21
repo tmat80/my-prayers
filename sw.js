@@ -1,6 +1,6 @@
 // My Prayers — offline support.
 // Change VERSION whenever you deploy a new index.html so phones pick it up.
-const VERSION = 'myprayers-v8';
+const VERSION = 'myprayers-v9';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

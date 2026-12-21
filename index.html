@@ -166,6 +166,12 @@ html.nf .bulkbar{bottom:calc(118px + env(safe-area-inset-bottom))}
 .ord{display:flex;gap:6px}
 .ord button{width:40px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:13px;color:var(--link)}
 .memory{border-color:rgba(181,83,42,.45);margin-bottom:12px;cursor:pointer}
+/* drag to reorder */
+.ritem{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.grip{margin-left:auto;width:46px;height:42px;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--muted);touch-action:none;cursor:grab;border-radius:10px}
+.ritem.dragging{position:relative;z-index:5;box-shadow:0 10px 26px rgba(0,0,0,.2);background:var(--card);border-color:var(--navy)}
+.ritem.dragging .grip{color:var(--link);cursor:grabbing}
+.group h3 .catpray[data-catadd]{font-size:20px;color:var(--link);font-weight:600}
 /* simple interface */
 html.simple .fo{display:none!important}
 .cardicons{margin-left:auto;display:flex;gap:6px}
@@ -677,8 +683,8 @@ function itemHTML(p,opts={}){
   const sub=[opts.hideCat?null:(c?c.name:'Uncategorised'), opts.hideFreq?null:freqLabel(p), 'last '+ago(p.lastPrayedDate)].filter(Boolean).join(' · ');
   const body=`<div class="body"><div class="t">${esc(p.title)}</div><div class="s">${esc(sub)}</div></div>${badges.join('')}`;
   if(selectMode){const on=sel.has(p.id); return `<button class="item${on?' selected':''}" data-sel="${p.id}"><span class="check${on?' done':''}">✓</span>${body}</button>`;}
-  if(reorderMode&&opts.reorder) return `<div class="item"><span class="dot" style="background:${esc(c?c.color:'#999')}"></span><div class="body"><div class="t">${esc(p.title)}</div></div>
-    <span class="ord"><button data-up="${p.id}" aria-label="Move up">▲</button><button data-down="${p.id}" aria-label="Move down">▼</button></span></div>`;
+  if(reorderMode&&opts.reorder) return `<div class="item ritem" data-rid="${p.id}"><span class="dot" style="background:${esc(c?c.color:'#999')}"></span><div class="body"><div class="t">${esc(p.title)}</div></div>
+    <span class="grip" aria-label="Drag to reorder">⠿</span></div>`;
   return `<button class="item" data-edit="${p.id}"><span class="dot" style="background:${esc(c?c.color:'#999')}"></span>${body}</button>`;
 }
 function renderList(app){
@@ -696,7 +702,8 @@ function renderList(app){
       <button data-g="freq" class="${g==='freq'?'on':''}">Frequency</button></div>
     <div class="toolbar fo" style="margin:10px 0 0"><span class="sp"></span>
       ${g==='category'&&!qx&&!selectMode?`<button class="btn${reorderMode?' primary':''}" data-lact="reorder">${reorderMode?'✓ Done':'↕ Reorder'}</button>`:''}
-      ${reorderMode?'':`<button class="btn${selectMode?' primary':''}" data-lact="select">${selectMode?'✓ Done':'☑ Select'}</button>`}</div>`;
+      ${reorderMode?'':`<button class="btn${selectMode?' primary':''}" data-lact="select">${selectMode?'✓ Done':'☑ Select'}</button>`}</div>
+    ${reorderMode?'<p class="small muted fo" style="margin:8px 4px 0">Hold the ⠿ handle and drag a topic up or down. Tap ✓ Done when finished.</p>':''}`;
   if(g==='day'){
     const loads=[0,1,2,3,4,5,6].map(dayLoad), max=Math.max(1,...loads);
     h+=`<div class="card" style="margin-top:12px"><span class="label">Topics each day</span><div class="weekbars">${loads.map((n,k)=>{const d=new Date();d.setDate(d.getDate()+k);
@@ -728,7 +735,7 @@ function renderList(app){
   }
   shown.forEach((gr,gi)=>{
     const right=selectMode?`<button class="linkbtn" data-selall="${gi}" style="margin-left:8px">${gr.items.every(p=>sel.has(p.id))?'None':'All'}</button>`
-      :(gr.pray&&!reorderMode?`<button class="catpray" data-catpray="${esc(gr.pray)}" aria-label="Pray for ${esc(gr.title)}">🙏🏻</button>`:'');
+      :(gr.pray&&!reorderMode?`<button class="catpray" data-catadd="${esc(gr.pray)}" aria-label="Add a prayer to ${esc(gr.title)}">＋</button><button class="catpray" data-catpray="${esc(gr.pray)}" aria-label="Pray for ${esc(gr.title)}">🙏🏻</button>`:'');
     h+=`<div class="group"><h3>${gr.color?`<span class="dot" style="background:${esc(gr.color)}"></span>`:''}${esc(gr.title)}<span class="count">${gr.items.length}</span>${right}</h3>`+
       gr.items.map(p=>itemHTML(p,gr.o)).join('')+`</div>`;
   });
@@ -747,8 +754,8 @@ function renderList(app){
   app.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{const id=b.dataset.sel; sel.has(id)?sel.delete(id):sel.add(id); renderList(app);});
   app.querySelectorAll('[data-selall]').forEach(b=>b.onclick=()=>{const gr=shown[+b.dataset.selall]; const all=gr.items.every(p=>sel.has(p.id));
     gr.items.forEach(p=>all?sel.delete(p.id):sel.add(p.id)); renderList(app);});
-  app.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>moveOrder(b.dataset.up,-1));
-  app.querySelectorAll('[data-down]').forEach(b=>b.onclick=()=>moveOrder(b.dataset.down,1));
+  app.querySelectorAll('.grip').forEach(g=>g.addEventListener('pointerdown',startDrag));
+  app.querySelectorAll('[data-catadd]').forEach(b=>b.onclick=()=>{const id=b.dataset.catadd; editPrayer(null,null,id==='__none'?null:id);});
   app.querySelectorAll('[data-bulk]').forEach(b=>b.onclick=()=>bulkAction(b.dataset.bulk));
   app.querySelectorAll('[data-catpray]').forEach(b=>b.onclick=()=>{
     const id=b.dataset.catpray, c=S.categories.find(x=>x.id===id);
@@ -757,6 +764,36 @@ function renderList(app){
   });
 }
 
+/* drag to reorder (in Reorder mode) */
+function startDrag(e){
+  const item=e.target.closest('.ritem'); if(!item) return;
+  e.preventDefault();
+  const grip=e.currentTarget, list=item.parentElement;
+  try{grip.setPointerCapture(e.pointerId);}catch(_){}
+  let startPage=e.clientY+window.scrollY, lastY=e.clientY, raf=null, done=false;
+  item.classList.add('dragging');
+  const place=()=>{
+    item.style.transform=`translateY(${lastY+window.scrollY-startPage}px)`;
+    const r=item.getBoundingClientRect(), mid=r.top+r.height/2;
+    const next=item.nextElementSibling, prev=item.previousElementSibling;
+    if(next&&next.classList.contains('ritem')){const nr=next.getBoundingClientRect(); if(mid>nr.top+nr.height/2){list.insertBefore(next,item); startPage+=nr.height+8; item.style.transform=`translateY(${lastY+window.scrollY-startPage}px)`;}}
+    if(prev&&prev.classList.contains('ritem')){const pr=prev.getBoundingClientRect(); if(mid<pr.top+pr.height/2){list.insertBefore(item,prev); startPage-=pr.height+8; item.style.transform=`translateY(${lastY+window.scrollY-startPage}px)`;}}
+  };
+  const tick=()=>{ if(done) return;
+    const H=window.innerHeight;
+    if(lastY<90) window.scrollBy(0,-10); else if(lastY>H-160) window.scrollBy(0,10);
+    place(); raf=requestAnimationFrame(tick); };
+  const move=ev=>{lastY=ev.clientY;};
+  const up=()=>{
+    done=true; cancelAnimationFrame(raf);
+    grip.removeEventListener('pointermove',move); grip.removeEventListener('pointerup',up); grip.removeEventListener('pointercancel',up);
+    item.classList.remove('dragging'); item.style.transform='';
+    [...list.querySelectorAll('.ritem')].forEach((el,i)=>{const p=S.prayers.find(x=>x.id===el.dataset.rid); if(p) p.order=i;});
+    save(); render();
+  };
+  grip.addEventListener('pointermove',move); grip.addEventListener('pointerup',up); grip.addEventListener('pointercancel',up);
+  raf=requestAnimationFrame(tick);
+}
 function moveOrder(id,dir){
   const p=S.prayers.find(x=>x.id===id); if(!p) return;
   const key=catKey(p);
@@ -1080,10 +1117,10 @@ function memoryHTML(){
 }
 
 /* ---------- edit prayer ---------- */
-function editPrayer(p,tpl){
+function editPrayer(p,tpl,defCat){
   const isNew=!p; const src=p||tpl||null; const t=ymd(); const td=new Date();
   const f=newFreq(src&&src.freq);
-  let catId=src?src.catId:(S.categories[0]||{}).id||null;
+  let catId=src?src.catId:(defCat!==undefined?defCat:((S.categories[0]||{}).id||null));
   const rot={n:rotPerDay(catId||'__none'),label:'',note:''};
   const catOpts=()=>S.categories.map(c=>`<option value="${c.id}" ${c.id===catId?'selected':''}>${esc(c.name)}</option>`).join('')+
     `<option value="" ${!catId?'selected':''}>Uncategorised</option><option value="__new">+ New category…</option>`;
