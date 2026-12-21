@@ -1151,7 +1151,7 @@ function newFreq(src){
 }
 
 /* ---------- Google Drive sync ---------- */
-const GDRIVE_CLIENT_ID='';            // can be filled in here, or pasted in Settings
+const GDRIVE_CLIENT_ID='236179399804-8ag51krafo1e1r0d11ljo2a7dtlom54p.apps.googleusercontent.com';            // can be filled in here, or pasted in Settings
 const DRIVE_FILE='myprayers-sync.json', TOKKEY='myPrayers.gtok', DSCOPE='https://www.googleapis.com/auth/drive.appdata';
 function clientId(){return (GDRIVE_CLIENT_ID||S.prefs.gClientId||'').trim();}
 function getToken(){try{const o=JSON.parse(localStorage.getItem(TOKKEY)||'null'); if(o&&o.exp>Date.now()+60000) return o.t;}catch(e){} return null;}
