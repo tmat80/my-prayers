@@ -83,7 +83,8 @@ nav.tabs button.on{color:var(--link);background:var(--soft)}
 /* prayer card */
 .pcard{position:relative;min-height:230px;display:flex;flex-direction:column;touch-action:pan-y;transition:transform .25s, opacity .25s}
 .pcard .title{font-size:23px;font-weight:700;margin:12px 0 8px;line-height:1.25;word-wrap:break-word}
-.pcard .notes{white-space:pre-wrap;color:var(--ink);opacity:.85;font-size:16px;flex:1}
+.pcard .notes{color:var(--ink);font-size:16px;flex:1}
+.pcard .notes .nt{white-space:pre-wrap;opacity:.85;margin:0 0 8px}
 .pcard .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pcard .foot{margin-top:14px;font-size:13px;color:var(--muted)}
 .swipehint{text-align:center;font-size:12.5px;color:var(--muted);margin-top:8px}
@@ -172,6 +173,30 @@ html.nf .bulkbar{bottom:calc(118px + env(safe-area-inset-bottom))}
 .ritem.dragging{position:relative;z-index:5;box-shadow:0 10px 26px rgba(0,0,0,.2);background:var(--card);border-color:var(--navy)}
 .ritem.dragging .grip{color:var(--link);cursor:grabbing}
 .group h3 .catpray[data-catadd]{font-size:20px;color:var(--link);font-weight:600}
+/* verse boxes + amen */
+.vbox{background:rgba(181,83,42,.08);border-left:3px solid var(--rust);border-radius:0 10px 10px 0;padding:10px 12px;margin:10px 0}
+.vbox .vt{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;font-style:italic;font-size:calc(16px * var(--ts));line-height:1.55;color:var(--ink)}
+.vbox .vr{font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--rust);margin-top:6px}
+.focuswrap .vbox .vt{font-size:calc(19px * var(--ts))}
+.empty .vbox{text-align:left}
+@keyframes amenglow{0%{box-shadow:0 0 0 0 rgba(224,163,58,0)}35%{box-shadow:0 0 0 12px rgba(224,163,58,.35)}100%{box-shadow:0 0 0 0 rgba(224,163,58,0)}}
+@keyframes amenpop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+.card.amen{animation:amenglow 1.4s ease-out 2}
+.card.amen .big{animation:amenpop .7s ease-out}
+@media (prefers-reduced-motion:reduce){.card.amen,.card.amen .big{animation:none}}
+/* help */
+.ihelp{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);
+  font-size:11.5px;font-weight:700;line-height:1;padding:0;margin-left:4px;vertical-align:1px;text-transform:none;letter-spacing:0;font-family:inherit;opacity:.8}
+.ihelp:active{background:var(--soft)}
+.hbubble{position:absolute;z-index:80;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 8px;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.22);animation:fade .15s}
+.hbubble .hmore{background:none;border:0;color:var(--bg);opacity:.8;font-weight:700;font-size:13px;padding:6px 0 0;text-decoration:underline}
+.helpsec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:8px;padding:0 14px}
+.helpsec summary{list-style:none;cursor:pointer;font-weight:600;padding:13px 0;display:flex;align-items:center}
+.helpsec summary::-webkit-details-marker{display:none}
+.helpsec .chev{margin-left:auto;color:var(--muted);transition:transform .2s}
+.helpsec[open] .chev{transform:rotate(180deg)}
+.helpbody{font-size:15px;line-height:1.55;padding:0 0 12px;color:var(--ink)}
+.helpbody p{margin:0 0 8px} .helpbody ul{margin:0 0 8px;padding-left:20px} .helpbody li{margin:3px 0}
 /* simple interface */
 html.simple .fo{display:none!important}
 .cardicons{margin-left:auto;display:flex;gap:6px}
@@ -412,7 +437,15 @@ function markPrayed(p,silent){
   S.days[t]=(S.days[t]||0)+1;
   if(extra){ if(!extra.done.includes(p.id)) extra.done.push(p.id); extra.current=null; if(!extra.firstAt) extra.firstAt=extra.cardAt||Date.now(); extra.lastAt=Date.now(); }
   touch(); save();
-  if(!silent) toast('Prayed for “'+trunc(p.title,28)+'”',()=>{unmark(p,prev);});
+  try{navigator.vibrate&&navigator.vibrate(12);}catch(e){}
+  if(!silent){
+    const STREAKS=[3,7,14,21,30,40,50,75,100,150,200,365,500,730,1000], COUNTS=[10,25,40,50,75,100,150,200,300,365,500,1000];
+    const st=S.days[t]===1?streak():0, name=trunc(p.title.replace(/\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]+\s*$/u,''),30);
+    let msg='Prayed for “'+trunc(p.title,28)+'”';
+    if(STREAKS.includes(st)) msg='🔥 '+st+' days in a row — keep going!';
+    else if(COUNTS.includes(p.count)) msg='🌱 '+p.count+' times praying for “'+name+'”';
+    toast(msg,()=>{unmark(p,prev);});
+  }
 }
 function unmark(p,prev){
   const t=ymd();
@@ -428,7 +461,8 @@ function summaryHTML(){
   const n=s.prayed.length; const ms=(s.lastAt||Date.now())-(s.firstAt||s.start);
   const mins=Math.round(ms/60000);
   const dur=mins<1?'under a minute':mins===1?'1 minute':mins<60?mins+' minutes':Math.floor(mins/60)+' h '+(mins%60)+' min';
-  return `<p class="summary">You prayed for <b>${n} topic${n>1?'s':''}</b> in <b>${dur}</b> 🙏</p>`;
+  const st=streak();
+  return `<p class="summary">You prayed for <b>${n} topic${n>1?'s':''}</b> in <b>${dur}</b> 🙏</p>${st>=2?`<p class="small muted" style="margin:2px 0 0">🔥 ${st} days in a row</p>`:''}`;
 }
 function isSimple(){return S.prefs.ui==='simple';}
 function applyUI(){document.documentElement.classList.toggle('simple',isSimple());}
@@ -473,9 +507,77 @@ let tab='pray';
 let listSearch='';
 let selectMode=false, reorderMode=false; const sel=new Set();
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;selectMode=false;reorderMode=false;sel.clear();window.scrollTo(0,0);render();});
+/* ---------- help ---------- */
+const HELP_B={"session": {"s": "Shows only what's due today. ✓ Prayed ticks it off until its next day; Later moves it to the end. Urgent topics come back every time you pray.", "f": "Shows only what's due today. ✓ Prayed (or swipe right) ticks it off until its next day; Later (or swipe left) moves it to the end. Urgent topics come back each session — a new one starts after 30 minutes away.", "sec": "pray"}, "freq": {"s": "How often this topic comes up. Rotation lets the topics in a category take turns, a few each day.", "f": "How often this topic comes up. “Every session” is for urgent needs. Rotation lets the topics in a category take turns, a few each day — no need to pick days.", "sec": "freq"}, "options": {"f": "Pause until a date, stop after a date for temporary needs, or 📌 keep its days when you balance the week.", "sec": "options"}, "updates": {"f": "Dated notes like “surgery went well”. The latest shows on the card, and all of them stay with the prayer when it’s answered.", "sec": "updates"}, "lists": {"s": "View by category, day or how often. On a category heading, ＋ adds a topic there and 🙏🏻 prays through it now.", "f": "View by category, day or how often. On a category heading, ＋ adds a topic there and 🙏🏻 prays through it now. ☑ Select edits many at once; ↕ Reorder lets you drag ⠿ to set the order.", "sec": "lists"}, "week": {"s": "How many topics come up on each of the next 7 days.", "f": "How many topics come up on each of the next 7 days. ⚖ Balance my week evens out your weekday topics with as few moves as possible.", "sec": "balance"}, "answered": {"s": "Open a topic and tap ✨ Mark as answered. It’s kept here with the date and your note, and you’ll be reminded on its anniversaries.", "f": "Open a topic and tap ✨ Mark as answered. It’s kept here with the date, your note and its updates. On anniversaries (1 week, 1, 3, 6 months, each year) a card on the Pray screen reminds you.", "sec": "answered"}, "backup": {"s": "Your prayers live only on this phone. Export now and then and save the file to Google Drive. Import → Merge adds; Replace swaps everything.", "f": "Your prayers live only in this browser on this phone. Export now and then and save the file to Drive. Import → Merge adds new topics and updates newer ones; Replace swaps everything for the backup.", "sec": "backup"}, "interface": {"s": "Simple shows just the essentials. Full shows every feature. Nothing is lost when you switch.", "f": "Simple shows just the essentials. Full shows every feature. Nothing is lost when you switch.", "sec": "display"}, "trash": {"s": "Deleted topics wait here for 30 days so you can restore them.", "f": "Deleted topics wait here for 30 days so you can restore them. Use “Empty now” to remove them for good.", "sec": "deleted"}};
+const HELP_S=[{"id": "pray", "t": "🙏 Praying", "s": "<p>Open the app and you’ll see only what’s due today.</p><ul><li><b>✓ Prayed</b> ticks a topic off until its next day.</li><li><b>Later</b> moves it to the end.</li><li>Missed days never pile up.</li><li>Urgent topics come back every time you pray.</li></ul><p>All done? Tap <b>🙏 Pray for 10 more</b> if you’d like to keep going.</p>", "f": "<p>The Pray screen shows only what’s due today, urgent topics first, then by category and your own order.</p><ul><li><b>✓ Prayed</b> or swipe right: done until its next day. Undo appears for a few seconds.</li><li><b>Later</b> or swipe left: moves it to the end of today’s list.</li><li><b>✎</b> edits the topic and returns you to the same card; <b>📝</b> adds an update.</li><li>Missed days never pile up — only today counts.</li><li><b>Sessions:</b> urgent (“every session”) topics come back each time you start praying. A new session begins when you open the app after 30 minutes away, or from Settings.</li><li><b>Checklist</b> shows everything as a list with tick circles instead of one card at a time.</li></ul><p>When you finish you’ll see a short summary and a verse from what you prayed — a word to carry with you.</p>"}, {"id": "focus", "t": "⛶ Focus mode", "s": null, "f": "<p>Tap <b>⛶ Focus</b> on the Pray screen for a full-screen, distraction-free view with large text. Your screen stays on while you pray. Use <b>A− / A+</b> to change the text size and <b>✕</b> to leave.</p>"}, {"id": "add", "t": "➕ Adding & pasting", "s": "<p>Tap <b>+ Add</b>, give it a title, optional notes, a category and how often.</p><p>Got a request on WhatsApp? Copy the message, then tap <b>📋 Paste</b> (or hold the <b>+</b> button). The title and notes fill in for you.</p><p>Tap <b>✎</b> on a card to edit it later.</p>", "f": "<p>Tap <b>+ Add</b> (or <b>＋</b> on a category heading to add straight into that category).</p><ul><li><b>📋 Paste</b> — or press and hold any <b>+</b> button — turns copied text into a new prayer: first line as the title, the full message as notes. WhatsApp’s “[date] Name:” bits are removed.</li><li>Verses written as “…” with a 📖 reference on the next line show as a soft verse box on the card.</li><li><b>⧉ Duplicate</b> in the edit screen copies a topic as a starting point.</li></ul>"}, {"id": "freq", "t": "🗓️ How often", "s": "<ul><li><b>Every session (urgent)</b> — every time you pray, until it’s answered.</li><li><b>Daily</b> — once a day.</li><li><b>A few each day (rotation)</b> — topics in a category take turns.</li><li><b>Specific days of week</b> — only on the days you pick.</li><li><b>Monthly</b> — on one date each month.</li><li><b>Every few days</b> — every 2, 3… days.</li></ul>", "f": "<ul><li><b>Every session (urgent)</b> — shows every time you pray, even if prayed earlier today.</li><li><b>Daily</b> — once a day; once prayed it waits until tomorrow.</li><li><b>A few each day (rotation)</b> — see Rotation below.</li><li><b>Specific days of week</b> — only on the days you pick.</li><li><b>Monthly</b> — on a chosen date (the last day for short months).</li><li><b>Every few days</b> — every N days from a start date.</li></ul>"}, {"id": "rotation", "t": "🔄 Rotation", "s": null, "f": "<p>For long lists. Set topics in a category to <b>A few each day (rotation)</b> and choose how many a day. Each day the app picks the ones you haven’t prayed for longest; today’s picks stay fixed all day. The number a day is shared by the whole category.</p><p>Quick way: Prayers → ☑ Select → All on a category → Schedule → Rotation.</p>"}, {"id": "lists", "t": "📋 Your lists", "s": "<p>In the <b>Prayers</b> tab, view your topics by <b>Category</b>, <b>Day</b> or <b>Frequency</b>, or search.</p><p>On a category heading, <b>＋</b> adds a topic there and <b>🙏🏻</b> lets you pray through that whole category now.</p>", "f": "<p>In the <b>Prayers</b> tab, view topics by <b>Category</b>, <b>Day</b> (with a count for each of the next 7 days) or <b>Frequency</b>, or search titles and notes.</p><p>On a category heading: <b>＋</b> adds a topic there; <b>🙏🏻</b> starts an extra prayer list for that category (see below).</p>"}, {"id": "extra", "t": "🙏🏻 Extra prayer", "s": null, "f": "<p><b>🙏 Pray for 10 more</b> (when today’s list is done) picks 10 other topics at random, ones you haven’t prayed today first. <b>🙏🏻</b> on a category prays through that category.</p><p>These lists are temporary — they don’t change your schedule and disappear when you tap ✕ End or start a new session. Each Prayed still counts.</p>"}, {"id": "balance", "t": "⚖ Balance my week", "s": null, "f": "<p>Prayers → Day → <b>⚖ Balance my week</b> spreads your weekday topics more evenly with as few moves as possible. You see before/after and the list of moves first; tap 📌 on any topic to keep it on its day (e.g. pastors on Sunday). Undo is offered after applying. Daily, urgent, rotation and pinned topics never move.</p>"}, {"id": "select", "t": "☑ Select & bulk edit", "s": null, "f": "<p>Prayers → <b>☑ Select</b>, tick topics (or <b>All</b> on a category), then change their <b>Category</b> or <b>Schedule</b>, <b>Pause</b> them, or <b>Delete</b> them together.</p>"}, {"id": "reorder", "t": "↕ Reorder", "s": null, "f": "<p>Prayers → Category → <b>↕ Reorder</b>, then hold the <b>⠿</b> handle and drag. The Pray screen follows your order. Tap ✓ Done when finished.</p>"}, {"id": "updates", "t": "📝 Updates", "s": null, "f": "<p>Add dated notes to a topic as things change — from 📝 on the card or in the edit screen. The latest shows on the card; all of them are kept as the prayer’s journey when it’s answered.</p>"}, {"id": "options", "t": "⏸ Pause, stop after & pin", "s": null, "f": "<p>In Edit → More options: <b>Pause until</b> hides a topic until a date; <b>Stop after</b> ends a temporary need on a date; <b>📌 Keep its days</b> stops Balance my week from moving it. Select can pause many at once.</p>"}, {"id": "answered", "t": "✨ Answered prayers", "s": "<p>Open a topic and tap <b>✨ Mark as answered</b>. It moves to the Answered tab with the date and your note. On anniversaries the app reminds you of what God has done.</p>", "f": "<p>Open a topic and tap <b>✨ Mark as answered</b>; add the date and how it was answered. The Answered tab keeps it with its notes and updates, and you can move it back if needed.</p><p><b>Remembrance:</b> 1 week, 1, 3 and 6 months, and each year after an answer, a card on the Pray screen reminds you. On Sundays it may recall an older answer. ✕ hides it for the day.</p>"}, {"id": "milestones", "t": "🌱 Milestones", "s": null, "f": "<p>Now and then the Prayed message becomes a small encouragement — like “🔥 7 days in a row” or “🌱 25 times praying for Kiran”. The summary at the end of a session shows your streak.</p>"}, {"id": "backup", "t": "💾 Keeping a backup", "s": "<p>Your prayers live only on this phone. Go to <b>Settings → Export</b> now and then and save the file to Google Drive.</p><p>To restore or move phones: <b>Import</b> → <b>Merge</b> (adds) or <b>Replace</b> (swaps everything).</p>", "f": "<p>Your prayers live only in this browser on this phone — clearing Chrome’s data or changing phones loses them unless you have a backup. A reminder appears if you haven’t exported in 2 weeks.</p><ul><li><b>Export</b> saves a .json file (share it to Drive or WhatsApp yourself).</li><li><b>Import → Merge</b> adds new topics and updates ones that are newer in the file; your daily totals keep the higher numbers.</li><li><b>Import → Replace</b> swaps everything for the backup.</li></ul>"}, {"id": "deleted", "t": "🗑 Recently deleted", "s": "<p>Deleted topics wait in <b>Settings → Recently deleted</b> for 30 days, so you can restore them.</p>", "f": "<p>Deleting moves a topic to <b>Settings → Recently deleted</b> for 30 days (Undo is offered straight away). Restore it from there, delete it forever, or Empty now.</p>"}, {"id": "install", "t": "📱 Installing on your phone", "s": "<p>In Chrome tap <b>⋮ → Add to Home screen → Install</b>. It then opens like an app and works without internet. Hold the icon for quick shortcuts.</p>", "f": "<p>In Chrome tap <b>⋮ → Add to Home screen → Install</b>. It then opens like an app and works offline.</p><ul><li><b>Hold the app icon</b> for shortcuts: Pray in Focus, Paste as prayer, Add prayer, Pray for 10 more.</li><li><b>Share in:</b> from apps that offer Share for text (Messages, Gmail, Chrome), choose My Prayers to create a topic.</li></ul>"}, {"id": "display", "t": "🎨 Text size, theme & interface", "s": "<p>In Settings you can switch between <b>Simple</b> and <b>Full</b>, choose light or dark, and change the text size.</p>", "f": "<p>In Settings: <b>Interface</b> Simple/Full (nothing is lost when switching), <b>Text size</b> (also A−/A+ in Focus), and <b>Appearance</b> Auto/Light/Dark.</p>"}, {"id": "tips", "t": "💡 Tips", "s": null, "f": "<ul><li>Make an <b>ACTS opening prayer</b> an urgent topic so every session starts with adoration, confession and thanksgiving.</li><li>Put a promise verse in each topic’s notes as “…” with 📖 and the reference on the next line.</li><li>Use rotation for big groups (church families, students) and specific days for people you want on fixed days.</li></ul>"}];
+function ihelp(k){const b=HELP_B[k]; if(!b) return ''; if(isSimple()&&!b.s) return ''; return `<button type="button" class="ihelp" data-help="${k}" aria-label="Help">?</button>`;}
+function closeBubble(){document.querySelectorAll('.hbubble').forEach(e=>e.remove());}
+function showBubble(btn){
+  closeBubble(); const k=btn.dataset.help, b=HELP_B[k]; if(!b) return;
+  const el=document.createElement('div'); el.className='hbubble'; el.setAttribute('role','tooltip');
+  el.innerHTML=`<div>${esc(isSimple()?(b.s||b.f):(b.f||b.s))}</div><button type="button" class="hmore" data-helpsec="${(isSimple()&&!HELP_S.some(x=>x.id===b.sec&&x.s))?'':b.sec}">More in Help →</button>`;
+  document.body.appendChild(el);
+  const r=btn.getBoundingClientRect(), w=Math.min(300,window.innerWidth-24);
+  el.style.width=w+'px';
+  let left=Math.min(Math.max(12,r.left+r.width/2-w/2),window.innerWidth-w-12);
+  let top=r.bottom+8+window.scrollY;
+  el.style.left=left+'px'; el.style.top=top+'px';
+  const er=el.getBoundingClientRect(); if(er.bottom>window.innerHeight-10&&r.top>er.height+20) el.style.top=(r.top-er.height-8+window.scrollY)+'px';
+}
+document.addEventListener('click',e=>{
+  const hb=e.target.closest('.ihelp');
+  if(hb){e.preventDefault();e.stopPropagation(); if(document.querySelector('.hbubble')&&document.querySelector('.hbubble').dataset.for===hb.dataset.help){closeBubble();return;} showBubble(hb); const nb=document.querySelector('.hbubble'); if(nb) nb.dataset.for=hb.dataset.help; return;}
+  const more=e.target.closest('[data-helpsec]');
+  if(more){e.preventDefault(); const id=more.dataset.helpsec||null; closeBubble(); helpSheet(id); return;}
+  if(!e.target.closest('.hbubble')) closeBubble();
+},true);
+window.addEventListener('scroll',closeBubble,{passive:true});
+function helpSheet(openId){
+  const simple=isSimple();
+  const secs=HELP_S.filter(x=>simple?x.s:true);
+  const el=sheet(`<h2>❓ Help & tips</h2>
+    <p class="small muted" style="text-align:center;margin-top:-6px">${simple?'The essentials. Switch to Full in Settings for every feature.':'Everything the app can do. Tap a topic to open it.'}</p>
+    <div class="helplist">${secs.map(x=>`<details class="helpsec" id="h-${x.id}" ${x.id===openId?'open':''}><summary>${esc(x.t)}<span class="chev">▾</span></summary><div class="helpbody">${simple?x.s:x.f}</div></details>`).join('')}</div>
+    <button class="btn block" id="hClose" style="margin-top:14px">Close</button>`);
+  el.querySelector('#hClose').onclick=closeSheet;
+  if(openId){const d=el.querySelector('#h-'+openId); if(d) setTimeout(()=>d.scrollIntoView({block:'start',behavior:'smooth'}),280);}
+}
+/* paste a prayer request (e.g. copied from WhatsApp) */
+function cleanPasted(text){
+  // drop WhatsApp "[21/12, 9:40 pm] Name: " prefixes when several messages are copied together
+  return String(text||'').split('\n').map(l=>l.replace(/^\s*\[[^\]]{4,30}\]\s*[^:]{1,40}:\s*/,'')).join('\n').trim();
+}
+function newFromText(text){
+  text=cleanPasted(text); if(!text){toast('Nothing to paste');return;}
+  const first=(text.split('\n').find(l=>l.trim())||'').trim();
+  editPrayer(null,{_new:true,title:first.length>70?first.slice(0,69)+'…':first,notes:text,freq:{type:'daily'},catId:(S.categories[0]||{}).id||null});
+}
+async function readClip(){try{if(navigator.clipboard&&navigator.clipboard.readText) return await navigator.clipboard.readText();}catch(e){} return '';}
+async function pasteAsPrayer(){const t=await readClip(); if(t&&t.trim()) newFromText(t); else pasteSheet();}
+function pasteSheet(){
+  const el=sheet(`<h2>📋 Paste a prayer request</h2>
+    <button class="btn primary block" id="pClip">📋 Paste from clipboard</button>
+    <p class="small muted" style="text-align:center;margin:10px 0 8px">or long-press the box below and choose Paste</p>
+    <textarea id="pText" placeholder="Paste the message here…"></textarea>
+    <button class="btn block" id="pGo" style="margin-top:12px">Continue</button>
+    <button class="btn block" id="pNo" style="margin-top:10px">Cancel</button>`,{top:true});
+  el.querySelector('#pClip').onclick=async()=>{const t=await readClip(); if(t&&t.trim()){closeSheet();newFromText(t);} else toast('Couldn’t read the clipboard — paste into the box instead');};
+  el.querySelector('#pGo').onclick=()=>{const t=el.querySelector('#pText').value; if(!t.trim()){toast('Paste the message first');return;} closeSheet(); newFromText(t);};
+  el.querySelector('#pNo').onclick=closeSheet;
+}
+/* long-press on a + button = paste */
+function longPress(btn,onLong){
+  let tm=null, fired=false;
+  btn.addEventListener('pointerdown',()=>{fired=false; tm=setTimeout(()=>{fired=true; try{navigator.vibrate&&navigator.vibrate(15);}catch(e){} onLong();},550);});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>clearTimeout(tm)));
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+  btn.addEventListener('click',e=>{if(fired){e.preventDefault();e.stopImmediatePropagation();fired=false;}},true);
+}
 $('#fab').onclick=()=>editPrayer(null);
+longPress($('#fab'),pasteAsPrayer);
 
 function render(){
+  closeBubble();
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   $('#fab').classList.toggle('hidden',tab!=='list'||selectMode||reorderMode);
   const app=$('#app');
@@ -497,6 +599,38 @@ function backupBanner(){
 }
 function catChip(p){const c=catOf(p);return c?`<span class="chip"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</span>`:`<span class="chip">Uncategorised</span>`}
 
+/* notes -> plain text blocks + verse boxes (“…” followed by a 📖 / — reference line) */
+function parseNotes(notes){
+  const out=[]; const paras=String(notes||'').split(/\n[ \t]*\n/);
+  const mark=/^\s*(?:📖|—)\s*(\S.*)$/;
+  paras.forEach(par=>{
+    const lines=par.split('\n'); let buf=[];
+    const flush=()=>{ if(buf.length&&buf.join('').trim()) out.push({t:'text',text:buf.join('\n')}); buf=[]; };
+    lines.forEach(line=>{
+      const m=line.match(mark), first=(buf.join('\n')).trim();
+      if(m&&first&&/^[“"]/.test(first)){
+        let v=first; if(/^[“"]/.test(v)&&/[”"]$/.test(v)) v=v.slice(1,-1);
+        out.push({t:'verse',text:v,ref:m[1].trim()}); buf=[];
+      } else buf.push(line);
+    });
+    flush();
+  });
+  return out;
+}
+function parseVerses(notes){return parseNotes(notes).filter(b=>b.t==='verse');}
+function verseBox(v){return `<div class="vbox"><div class="vt">${esc(v.text)}</div><div class="vr">📖 ${esc(v.ref)}</div></div>`;}
+function notesHTML(notes){return parseNotes(notes).map(b=>b.t==='verse'?verseBox(b):`<div class="nt">${esc(b.text)}</div>`).join('');}
+/* amen moment */
+function amenHTML(){
+  const h=extra||S.session; if(!h) return '';
+  const ids=extra?extra.done:S.session.prayed; if(!ids||!ids.length) return '';
+  if(!h.amenVerse){
+    const vs=[]; ids.forEach(id=>{const p=S.prayers.find(x=>x.id===id); if(p) parseVerses(p.notes).forEach(v=>vs.push(v));});
+    h.amenVerse=vs.length?vs[Math.floor(Math.random()*vs.length)]:{text:'The LORD bless you, and keep you. The LORD make his face to shine on you, and be gracious to you.',ref:'Numbers 6:24–25'};
+    if(!extra) save();
+  }
+  return `<div class="amenmark"><div class="small muted" style="text-align:center;margin:12px 0 6px">A word to carry with you</div>${verseBox(h.amenVerse)}</div>`;
+}
 function latestUpdate(p){
   const u=(p.updates||[])[0]; if(!u) return '';
   return `<div class="latest fo"><div class="when">Update · ${esc(fmtDate(u.date))}</div>${esc(u.text)}</div>`;
@@ -506,7 +640,7 @@ function cardHTML(p,q){
       <div class="meta">${catChip(p)}${p.freq.type==='session'?'<span class="badge urgent">Urgent</span>':''}
         <span class="cardicons"><button data-act="editcur" aria-label="Edit">✎</button><button class="fo" data-act="updcur" aria-label="Add update">📝</button></span></div>
       <div class="title">${esc(p.title)}</div>
-      <div class="notes">${esc(p.notes||'')}${latestUpdate(p)}</div>
+      <div class="notes">${notesHTML(p.notes)}${latestUpdate(p)}</div>
       <div class="foot fo">${esc(freqLabel(p))} · last prayed ${esc(ago(p.lastPrayedDate))}${p.count?` · ${p.count}×`:''}</div>
     </div>`;
 }
@@ -528,7 +662,7 @@ function renderPray(app){
     if(cur){
       h+=cardHTML(cur,q)+`</div><div class="actions"><button class="btn" data-act="later">Later</button><button class="btn primary" data-act="prayed">✓ Prayed</button></div>`;
     } else {
-      h+=`<div class="card empty" style="margin:auto 0"><div class="big">🙏</div><h2>Amen</h2>${summaryHTML()}
+      h+=`<div class="card empty" style="margin:auto 0"><div class="big">🙏</div><h2>Amen</h2>${summaryHTML()}${amenHTML()}
         <p class="muted">${extra?'You’ve prayed through '+esc(extra.label)+'.':'That’s everything for this session.'}</p>
         <button class="btn primary block" data-act="${extra?'endextra':'exitfocus'}" style="margin-top:10px">Finish</button>
         ${extra?'':`<button class="btn ghost block" data-act="random" style="margin-top:10px">🙏 Pray for 10 more</button>`}</div></div>`;
@@ -538,9 +672,9 @@ function renderPray(app){
   }
 
   let h=extra?`<header class="top"><div class="eyebrow">Extra prayer · not saved to your schedule</div><h1>${esc(extra.label)}</h1>
-    <p class="sub">${q.length} to pray · ${done.length} prayed</p><div class="progress"><i style="width:${pct}%"></i></div></header>`:
+    <p class="sub">${q.length} to pray · ${done.length} prayed ${ihelp('session')}</p><div class="progress"><i style="width:${pct}%"></i></div></header>`:
   `<header class="top"><div class="eyebrow">${esc(dateStr)}</div><h1>Today’s Prayers</h1>
-    <p class="sub">${total?`${q.length} to pray · ${done.length} prayed`:'Nothing scheduled right now'}</p>
+    <p class="sub">${total?`${q.length} to pray · ${done.length} prayed`:'Nothing scheduled right now'} ${S.prayers.length?ihelp('session'):''}</p>
     ${total?`<div class="progress"><i style="width:${pct}%"></i></div>`:''}</header>`;
   if(!extra) h+=backupBanner()+(S.prayers.length?memoryHTML():'');
 
@@ -550,15 +684,15 @@ function renderPray(app){
       <button class="btn primary block" data-act="add" style="margin-top:10px">+ Add your first prayer</button>
       <button class="btn block" data-act="import" style="margin-top:10px">Import a backup</button></div>`;
   } else {
-    h+=`<div class="toolbar"><span class="sp"></span>${extra?'<button class="btn" data-act="endextra">✕ End</button>':'<button class="btn" data-act="add">+ Add</button>'}${q.length?'<button class="btn ghost" data-act="focus">⛶ Focus</button>':''}</div>`;
+    h+=`<div class="toolbar"><span class="sp"></span>${extra?'<button class="btn" data-act="endextra">✕ End</button>':'<button class="btn" data-act="paste" aria-label="Paste a prayer request">📋 Paste</button><button class="btn" data-act="add">+ Add</button>'}${q.length?'<button class="btn ghost" data-act="focus">⛶ Focus</button>':''}</div>`;
     if(!q.length){
       if(extra){
-        h+=`<div class="card empty"><div class="big">🙏</div><h2>Amen</h2>${summaryHTML()}
+        h+=`<div class="card empty"><div class="big">🙏</div><h2>Amen</h2>${summaryHTML()}${amenHTML()}
           <p class="muted">You’ve prayed through ${esc(extra.label)}.</p>
           <button class="btn primary block" data-act="endextra" style="margin-top:8px">Back to today’s prayers</button>
           <button class="btn ghost block" data-act="random" style="margin-top:10px">🙏 Pray for 10 more</button></div>`;
       } else {
-      h+=`<div class="card empty"><div class="big">🙏</div><h2>${total?'All prayed for':'Nothing due right now'}</h2>${summaryHTML()}
+      h+=`<div class="card empty"><div class="big">🙏</div><h2>${total?'All prayed for':'Nothing due right now'}</h2>${summaryHTML()}${total?amenHTML():''}
         <p class="muted">${total?'Your topics for this session are done. Anything left for today will be waiting when you come back.':'No topics are scheduled for today.'}</p>
         <button class="btn primary block" data-act="random" style="margin-top:8px">🙏 Pray for 10 more</button>
         <p class="small muted" style="margin:6px 2px 0">A random set of your other topics, just for now. It doesn’t change your schedule.</p>
@@ -605,6 +739,10 @@ function bindPray(app,cur){
   on('[data-act=editcur]',()=>editPrayer(cur));
   on('[data-act=updcur]',()=>updateSheet(cur));
   on('[data-act=focus]',enterFocus);
+  app.querySelectorAll('[data-act=add]').forEach(b=>longPress(b,pasteAsPrayer));
+  const am=app.querySelector('.amenmark');
+  if(am){ const h=extra||S.session; if(h&&!h.amenShown){ h.amenShown=true; if(!extra) save();
+    const c=am.closest('.card'); if(c) c.classList.add('amen'); try{navigator.vibrate&&navigator.vibrate([25,70,25]);}catch(e){} } }
   app.querySelectorAll('[data-mem]').forEach(c=>c.onclick=e=>{
     if(e.target.closest('[data-memclose]')){S.memDismiss=ymd();save();render();return;}
     const p=S.prayers.find(x=>x.id===c.dataset.mem); if(p) answeredSheet(p);});
@@ -694,7 +832,7 @@ function renderList(app){
   if(g!=='category'||qx) reorderMode=false;
   const active=S.prayers.filter(isActive).filter(p=>!qx||p.title.toLowerCase().includes(qx)||(p.notes||'').toLowerCase().includes(qx)).sort(sortPrayers);
   let h=`<header class="top"><div class="eyebrow">Prayer list</div><h1>My Prayers</h1>
-    <p class="sub">${S.prayers.filter(isActive).length} active · ${S.prayers.filter(p=>p.answered).length} answered</p></header>
+    <p class="sub">${S.prayers.filter(isActive).length} active · ${S.prayers.filter(p=>p.answered).length} answered ${ihelp('lists')}</p></header>
     <input type="search" id="search" placeholder="Search prayers…" value="${esc(listSearch)}">
     <div class="seg" style="margin-top:10px">
       <button data-g="category" class="${g==='category'?'on':''}">Category</button>
@@ -706,7 +844,7 @@ function renderList(app){
     ${reorderMode?'<p class="small muted fo" style="margin:8px 4px 0">Hold the ⠿ handle and drag a topic up or down. Tap ✓ Done when finished.</p>':''}`;
   if(g==='day'){
     const loads=[0,1,2,3,4,5,6].map(dayLoad), max=Math.max(1,...loads);
-    h+=`<div class="card" style="margin-top:12px"><span class="label">Topics each day</span><div class="weekbars">${loads.map((n,k)=>{const d=new Date();d.setDate(d.getDate()+k);
+    h+=`<div class="card" style="margin-top:12px"><span class="label">Topics each day ${ihelp('week')}</span><div class="weekbars">${loads.map((n,k)=>{const d=new Date();d.setDate(d.getDate()+k);
       return `<div class="wb${k===0?' today':''}"><b>${n}</b><i style="height:${Math.round(n/max*44)+4}px"></i><span>${k===0?'Today':DOW[d.getDay()].slice(0,2)}</span></div>`;}).join('')}</div>
       <button class="btn ghost block fo" data-act="balance" style="margin-top:12px">⚖ Balance my week</button></div>`;
   }
@@ -846,7 +984,7 @@ function bulkAction(kind){
 function renderAnswered(app){
   const list=S.prayers.filter(p=>p.answered).sort((a,b)=>(b.answered.date||'').localeCompare(a.answered.date||''));
   let h=`<header class="top"><div class="eyebrow">Testimonies</div><h1>Answered Prayers</h1>
-    <p class="sub">${list.length?list.length+' answered — remember what God has done':'Answered prayers will be kept here'}</p></header>`;
+    <p class="sub">${list.length?list.length+' answered — remember what God has done':'Answered prayers will be kept here'} ${ihelp('answered')}</p></header>`;
   if(!list.length) h+=`<div class="card empty"><div class="big">✨</div><h2>Nothing here yet</h2>
     <p class="muted">When a prayer is answered, open it and tap <b>Mark as answered</b>. It moves here with the date and a note.</p></div>`;
   h+=list.map(p=>{const c=catOf(p);return `<button class="item" data-ans="${p.id}" style="align-items:flex-start">
@@ -874,7 +1012,7 @@ function answeredSheet(p){
 function renderSettings(app){
   const t=ymd(); const active=S.prayers.filter(isActive);
   let h=`<header class="top"><div class="eyebrow">Settings</div><h1>Manage</h1></header>
-  <div class="card"><span class="label">Interface</span>
+  <div class="card"><span class="label">Interface ${ihelp('interface')}</span>
     <div class="seg"><button data-ui="simple" class="${isSimple()?'on':''}">Simple</button><button data-ui="full" class="${isSimple()?'':'on'}">Full</button></div>
     <p class="small muted" style="margin:8px 2px 0">${isSimple()?'Just the essentials: pray, add, edit and organise. Switch to Full any time — nothing is lost.':'All features: updates, checklist view, up next, pause and end dates, duplicate and stats.'}</p></div>
 
@@ -892,12 +1030,12 @@ function renderSettings(app){
       <div class="body"><div class="t">${esc(c.name)}</div><div class="s">${S.prayers.filter(p=>p.catId===c.id&&isActive(p)).length} prayers</div></div><span class="muted">Edit ›</span></button>`).join('')}
     <button class="btn block" data-act="addcat" style="margin-top:10px">+ Add category</button></div>
 
-  <div class="card" style="margin-top:12px"><span class="label">Backup</span>
+  <div class="card" style="margin-top:12px"><span class="label">Backup ${ihelp('backup')}</span>
     <p class="small muted" style="margin:0 0 10px">Your prayers are stored only in this browser on this device. Export regularly so you never lose them, and use Import to move them to another phone.<br>
     Last export: <b>${S.lastExport?esc(fmtDate(S.lastExport.slice(0,10))):'never'}</b></p>
     <div class="row"><button class="btn primary grow" data-act="export">⬇ Export</button><button class="btn grow" data-act="import">⬆ Import</button></div></div>
 
-  <div class="card" style="margin-top:12px"><span class="label">Recently deleted</span>
+  <div class="card" style="margin-top:12px"><span class="label">Recently deleted ${ihelp('trash')}</span>
     <p class="small muted" style="margin:0 0 ${(S.trash||[]).length?10:0}px">${(S.trash||[]).length?(S.trash.length+' prayer'+(S.trash.length>1?'s':'')+' — restore within 30 days.'):'Deleted prayers wait here for 30 days, so you can restore them.'}</p>
     ${(S.trash||[]).length?'<button class="btn block" data-act="trash">🗑 View recently deleted</button>':''}</div>
 
@@ -910,7 +1048,8 @@ function renderSettings(app){
   <div class="card" style="margin-top:12px"><span class="label">Install</span>
     <p class="small muted" style="margin:0">On iPhone: tap Share → <b>Add to Home Screen</b>. On Android (Chrome): tap ⋮ → <b>Add to Home screen</b>. It will then open like an app, and works even without internet.</p></div>
 
-  <button class="btn danger block" data-act="reset" style="margin-top:18px">Erase all data</button>
+  <button class="btn ghost block" data-act="help" style="margin-top:18px">❓ Help & tips</button>
+  <button class="btn danger block" data-act="reset" style="margin-top:12px">Erase all data</button>
   <footer>My Prayers · stored privately on this device</footer>`;
   app.innerHTML=h;
   bindCommon(app);
@@ -930,6 +1069,8 @@ function bindCommon(root){
       else if(a==='newsession'){newSession();render();toast('New session started');}
       else if(a==='addcat') editCategory(null);
       else if(a==='trash') trashSheet();
+      else if(a==='paste') pasteAsPrayer();
+      else if(a==='help') helpSheet();
       else if(a==='balance') balanceSheet(false);
       else if(a==='tsup'){stepTS(1); if(tab==='settings') render();}
       else if(a==='tsdown'){stepTS(-1); if(tab==='settings') render();}
@@ -941,7 +1082,7 @@ function bindCommon(root){
 /* ---------- sheet ---------- */
 let vvFit=null;
 function sheet(inner,opts={}){
-  closeSheet();
+  closeSheet(); closeBubble();
   const bd=document.createElement('div'); bd.className='backdrop'+(opts.top?' top':''); bd.id='backdrop';
   bd.innerHTML=`<div class="sheet${opts.top?' top':''}" role="dialog">${opts.top?'':'<div class="grab"></div>'}${inner}</div>`;
   bd.addEventListener('click',e=>{if(e.target===bd) closeSheet();});
@@ -1124,15 +1265,15 @@ function editPrayer(p,tpl,defCat){
   const rot={n:rotPerDay(catId||'__none'),label:'',note:''};
   const catOpts=()=>S.categories.map(c=>`<option value="${c.id}" ${c.id===catId?'selected':''}>${esc(c.name)}</option>`).join('')+
     `<option value="" ${!catId?'selected':''}>Uncategorised</option><option value="__new">+ New category…</option>`;
-  const el=sheet(`<h2>${p?'Edit prayer':tpl?'Copy of prayer':'New prayer'}</h2>
+  const el=sheet(`<h2>${p?'Edit prayer':(tpl&&!tpl._new)?'Copy of prayer':'New prayer'}</h2>
     <div class="field"><span class="label">Prayer topic</span><input type="text" id="fTitle" maxlength="140" placeholder="e.g. Mum’s health" value="${esc(src?src.title:'')}"></div>
     <div class="field"><span class="label">Notes <small>(optional — details, verse, names)</small></span><textarea id="fNotes" placeholder="What to pray for…">${esc(src?src.notes||'':'')}</textarea></div>
     <div class="field"><span class="label">Category</span><select id="fCat">${catOpts()}</select></div>
-    <div class="field"><span class="label">How often</span>
+    <div class="field"><span class="label">How often ${ihelp('freq')}</span>
       <select id="fType">${FREQ_ORDER.map(k=>`<option value="${k}" ${f.type===k?'selected':''}>${FREQ_NAMES[k]}</option>`).join('')}</select>
       <p class="small muted" id="fHelp" style="margin:8px 2px 0"></p>
       <div id="fExtra" style="margin-top:10px"></div></div>
-    <details class="field fo" ${src&&(src.pausedUntil||src.endDate)?'open':''}><summary class="label" style="cursor:pointer">More options ▾</summary>
+    <details class="field fo" ${src&&(src.pausedUntil||src.endDate)?'open':''}><summary class="label" style="cursor:pointer">More options ▾ ${ihelp('options')}</summary>
       <div class="field"><span class="label">Pause until <small>(comes back on this date)</small></span>
         <div class="row"><input type="date" id="fPause" class="grow" value="${esc(src&&src.pausedUntil||'')}"><button class="btn" type="button" data-clear="fPause">Clear</button></div></div>
       <div class="field"><span class="label">Stop after <small>(for temporary needs)</small></span>
@@ -1145,7 +1286,7 @@ function editPrayer(p,tpl,defCat){
       <button class="btn ghost grow" id="fAnswer">✨ Mark as answered</button></div>
       <button class="btn block fo" id="fDup" style="margin-top:10px">⧉ Duplicate as new topic</button>
       <button class="btn danger block" id="fDel" style="margin-top:10px">Delete prayer</button>
-      <div class="field fo" style="margin-top:22px"><span class="label">📝 Updates</span>
+      <div class="field fo" style="margin-top:22px"><span class="label">📝 Updates ${ihelp('updates')}</span>
         <div class="row"><input type="text" id="fUpd" class="grow" maxlength="500" placeholder="Add a short update…"><button class="btn primary" type="button" id="fUpdAdd">Add</button></div>
         <div id="fUpdList">${timelineHTML(p,true)}</div></div>`}`);
 
@@ -1309,6 +1450,24 @@ applyTS();
 applyUI();
 ensureSession();
 render();
+(function handleLaunch(){
+  const q=new URLSearchParams(location.search); const isShare=q.has('share')||q.has('text')||q.has('title')||q.has('url'); if(!isShare&&!q.has('go')) return;
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  if(isShare){
+    const title=(q.get('title')||'').trim(), text=(q.get('text')||'').trim(), url=(q.get('url')||'').trim();
+    let t=title, n=text;
+    if(!t){const first=(text.split('\n').find(l=>l.trim())||'').trim(); t=first.length>70?first.slice(0,69)+'…':first;}
+    if(url&&!n.includes(url)) n=(n?n+'\n':'')+url;
+    editPrayer(null,{_new:true,title:t,notes:n,freq:{type:'daily'},catId:(S.categories[0]||{}).id||null});
+    toast('Shared text added — check the details and save');
+  } else {
+    const go=q.get('go');
+    if(go==='add') editPrayer(null);
+    else if(go==='more') randomExtra(10);
+    else if(go==='paste') pasteSheet();
+    else if(go==='focus'){ if(queue().length) enterFocus(); }
+  }
+})();
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
