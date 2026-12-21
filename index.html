@@ -149,6 +149,23 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px}
 .backdrop.top{align-items:flex-start}
 .sheet.top{border-radius:0 0 22px 22px;padding-top:calc(14px + env(safe-area-inset-top));animation:down .25s ease-out}
 @keyframes down{from{transform:translateY(-40px);opacity:.4}to{transform:none;opacity:1}}
+/* week bars, bulk bar, reorder, memory */
+.weekbars{display:flex;gap:6px;align-items:flex-end}
+.wb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.wb b{font-size:14px;color:var(--ink)}
+.wb i{display:block;width:100%;max-width:26px;border-radius:6px;background:var(--navy);opacity:.8}
+.wb.today b,.wb.today span{color:var(--rust)} .wb.today i{background:var(--rust)}
+.bulkbar{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));z-index:25;display:flex;gap:6px;align-items:center;flex-wrap:wrap;
+  padding:8px 12px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+html.nf .bulkbar{bottom:calc(118px + env(safe-area-inset-bottom))}
+.bulkbar span{margin-right:auto;font-size:14px}
+.bulkbar button{min-height:38px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;color:var(--link)}
+.bulkbar button:disabled{opacity:.4}
+.bulkbar .dangerTxt{color:var(--danger)}
+.item.selected{border-color:var(--navy);background:var(--soft)}
+.ord{display:flex;gap:6px}
+.ord button{width:40px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:13px;color:var(--link)}
+.memory{border-color:rgba(181,83,42,.45);margin-bottom:12px;cursor:pointer}
 /* simple interface */
 html.simple .fo{display:none!important}
 .cardicons{margin-left:auto;display:flex;gap:6px}
@@ -225,8 +242,8 @@ const SESSION_GAP_MIN=30; // minutes away before a new session starts automatica
 const COLORS=['#1e4d7b','#b5532a','#2f7d5b','#8a5a9e','#c4902a','#a33b4a','#3f8a9b','#6b6b6b'];
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DOW_LONG=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const FREQ_ORDER=['session','daily','weekly','monthly','interval'];
-const FREQ_NAMES={session:'Every session (urgent)',daily:'Daily',weekly:'Specific days of week',monthly:'Monthly',interval:'Every few days'};
+const FREQ_ORDER=['session','daily','rotate','weekly','monthly','interval'];
+const FREQ_NAMES={session:'Every session (urgent)',daily:'Daily',weekly:'Specific days of week',monthly:'Monthly',interval:'Every few days',rotate:'A few each day (rotation)'};
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -249,7 +266,7 @@ function ago(dateStr){
 function defaults(){
   const cats=[['Family',0],['Church',2],['Friends',3],['Personal',4],['Work',6],['World',1]]
     .map(([name,c])=>({id:uid(),name,color:COLORS[c]}));
-  return {version:1,categories:cats,prayers:[],days:{},session:null,prefs:{prayMode:'cards',listGroup:'category',theme:'auto'},lastExport:null,backupSnooze:null};
+  return {version:1,categories:cats,prayers:[],days:{},session:null,prefs:{prayMode:'cards',listGroup:'category',theme:'auto'},lastExport:null,backupSnooze:null,trash:[]};
 }
 let S;
 function load(){
@@ -263,6 +280,7 @@ function normalize(o){
   o.days=o.days&&typeof o.days==='object'?o.days:{};
   o.prefs=Object.assign({},d.prefs,o.prefs||{});
   o.prayers.forEach(p=>{p.freq=p.freq||{type:'daily'}; if(!p.id)p.id=uid();});
+  o.trash=Array.isArray(o.trash)?o.trash.filter(x=>x&&x.p&&Date.now()-x.at<30*864e5):[];
   return o;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save — storage full?')}}
@@ -279,12 +297,40 @@ function touch(){if(S.session){S.session.last=Date.now();save();}}
 
 /* ---------- scheduling ---------- */
 function catOf(p){return S.categories.find(c=>c.id===p.catId)||null}
+function ordCmp(a,b){const oa=a.order==null?1e9:a.order, ob=b.order==null?1e9:b.order; return (oa-ob)||a.title.localeCompare(b.title);}
+/* rotation: topics in a category take turns, N a day, least recently prayed first */
+function catKey(p){return catOf(p)?p.catId:'__none';}
+function rotPerDay(key){const c=S.categories.find(x=>x.id===key); return Math.max(1,+(c?c.rotate:S.rotNone)||2);}
+function setRotPerDay(key,n){const c=S.categories.find(x=>x.id===key); if(c) c.rotate=n; else S.rotNone=n;}
+function rotPool(key,t){return S.prayers.filter(p=>p.freq.type==='rotate'&&catKey(p)===key&&isActive(p)&&!isPaused(p,t)&&!isEnded(p,t));}
+function rotKeys(){return [...new Set(S.prayers.filter(p=>p.freq.type==='rotate'&&isActive(p)).map(catKey))];}
+function rotPicks(key){
+  const t=ymd();
+  if(!S.rot||S.rot.date!==t) S.rot={date:t,picks:{}};
+  const pool=rotPool(key,t), ids=new Set(pool.map(p=>p.id));
+  const n=Math.min(rotPerDay(key),pool.length);
+  let picks=(S.rot.picks[key]||[]).filter(id=>ids.has(id)).slice(0,n);
+  if(picks.length<n){
+    const cand=pool.filter(p=>!picks.includes(p.id)).sort((a,b)=>(a.lastPrayedDate||'').localeCompare(b.lastPrayedDate||'')||ordCmp(a,b));
+    picks=picks.concat(cand.slice(0,n-picks.length).map(p=>p.id));
+  }
+  if(JSON.stringify(picks)!==JSON.stringify(S.rot.picks[key]||[])){S.rot.picks[key]=picks; save();}
+  return picks;
+}
+/* how many topics a day k days from now will have */
+function dayLoad(k){
+  const d=new Date(); d.setDate(d.getDate()+k); const t=ymd(d);
+  let n=S.prayers.filter(p=>isActive(p)&&!isPaused(p,t)&&!isEnded(p,t)&&p.freq.type!=='rotate'&&scheduledOn(p,t)).length;
+  rotKeys().forEach(key=>{n+=Math.min(rotPerDay(key),rotPool(key,t).length);});
+  return n;
+}
 function isPaused(p,t=ymd()){return p.pausedUntil && t<p.pausedUntil}
 function isEnded(p,t=ymd()){return p.endDate && t>p.endDate}
 function scheduledOn(p,t){
   const f=p.freq, d=parseD(t);
   switch(f.type){
     case 'session': case 'daily': return true;
+    case 'rotate': return t===ymd()&&rotPicks(catKey(p)).includes(p.id);
     case 'weekly': return (f.days||[]).includes(d.getDay());
     case 'monthly':{const dom=+f.dom||1; const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); return d.getDate()===Math.min(dom,last);}
     case 'interval':{const n=Math.max(1,+f.n||1); const st=f.start||t; const diff=daysBetween(st,t); return diff>=0 && diff%n===0;}
@@ -301,6 +347,7 @@ function freqLabel(p){
   const f=p.freq;
   switch(f.type){
     case 'session': return 'Every session';
+    case 'rotate': return 'Rotation · '+rotPerDay(catKey(p))+' a day';
     case 'daily': return 'Daily';
     case 'weekly':{const ds=(f.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)); return ds.length===7?'Every day':ds.length?ds.map(i=>DOW[i]).join(', '):'No days set';}
     case 'monthly': return 'Monthly · '+ord(+f.dom||1);
@@ -312,7 +359,7 @@ function sortPrayers(a,b){
   const ua=a.freq.type==='session'?0:1, ub=b.freq.type==='session'?0:1; if(ua!==ub) return ua-ub;
   const ia=S.categories.findIndex(c=>c.id===a.catId), ib=S.categories.findIndex(c=>c.id===b.catId);
   const ca=ia<0?999:ia, cb=ib<0?999:ib; if(ca!==cb) return ca-cb;
-  return a.title.localeCompare(b.title);
+  return ordCmp(a,b);
 }
 /* extra prayer: a temporary list (random or a category). Kept in memory only, never saved. */
 let extra=null; // {label, ids:[], done:[], current, firstAt, lastAt}
@@ -418,12 +465,13 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',ap
 /* ---------- routing ---------- */
 let tab='pray';
 let listSearch='';
-document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;window.scrollTo(0,0);render();});
+let selectMode=false, reorderMode=false; const sel=new Set();
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;selectMode=false;reorderMode=false;sel.clear();window.scrollTo(0,0);render();});
 $('#fab').onclick=()=>editPrayer(null);
 
 function render(){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  $('#fab').classList.toggle('hidden',tab!=='list');
+  $('#fab').classList.toggle('hidden',tab!=='list'||selectMode||reorderMode);
   const app=$('#app');
   if(tab==='pray') renderPray(app);
   else if(tab==='list') renderList(app);
@@ -488,7 +536,7 @@ function renderPray(app){
   `<header class="top"><div class="eyebrow">${esc(dateStr)}</div><h1>Today’s Prayers</h1>
     <p class="sub">${total?`${q.length} to pray · ${done.length} prayed`:'Nothing scheduled right now'}</p>
     ${total?`<div class="progress"><i style="width:${pct}%"></i></div>`:''}</header>`;
-  if(!extra) h+=backupBanner();
+  if(!extra) h+=backupBanner()+(S.prayers.length?memoryHTML():'');
 
   if(!S.prayers.length){
     h+=`<div class="card empty"><div class="big">🕯️</div><h2>Welcome</h2>
@@ -551,6 +599,9 @@ function bindPray(app,cur){
   on('[data-act=editcur]',()=>editPrayer(cur));
   on('[data-act=updcur]',()=>updateSheet(cur));
   on('[data-act=focus]',enterFocus);
+  app.querySelectorAll('[data-mem]').forEach(c=>c.onclick=e=>{
+    if(e.target.closest('[data-memclose]')){S.memDismiss=ymd();save();render();return;}
+    const p=S.prayers.find(x=>x.id===c.dataset.mem); if(p) answeredSheet(p);});
   on('[data-act=random]',()=>randomExtra(10));
   on('[data-act=endextra]',endExtra);
   on('[data-act=exitfocus]',exitFocus);
@@ -624,12 +675,17 @@ function itemHTML(p,opts={}){
   if(isPaused(p,t)) badges.push(`<span class="badge paused">Paused → ${esc(fmtDate(p.pausedUntil))}</span>`);
   if(isEnded(p,t)) badges.push('<span class="badge paused">Ended</span>');
   const sub=[opts.hideCat?null:(c?c.name:'Uncategorised'), opts.hideFreq?null:freqLabel(p), 'last '+ago(p.lastPrayedDate)].filter(Boolean).join(' · ');
-  return `<button class="item" data-edit="${p.id}"><span class="dot" style="background:${esc(c?c.color:'#999')}"></span>
-    <div class="body"><div class="t">${esc(p.title)}</div><div class="s">${esc(sub)}</div></div>${badges.join('')}</button>`;
+  const body=`<div class="body"><div class="t">${esc(p.title)}</div><div class="s">${esc(sub)}</div></div>${badges.join('')}`;
+  if(selectMode){const on=sel.has(p.id); return `<button class="item${on?' selected':''}" data-sel="${p.id}"><span class="check${on?' done':''}">✓</span>${body}</button>`;}
+  if(reorderMode&&opts.reorder) return `<div class="item"><span class="dot" style="background:${esc(c?c.color:'#999')}"></span><div class="body"><div class="t">${esc(p.title)}</div></div>
+    <span class="ord"><button data-up="${p.id}" aria-label="Move up">▲</button><button data-down="${p.id}" aria-label="Move down">▼</button></span></div>`;
+  return `<button class="item" data-edit="${p.id}"><span class="dot" style="background:${esc(c?c.color:'#999')}"></span>${body}</button>`;
 }
 function renderList(app){
   const g=S.prefs.listGroup;
   const qx=listSearch.trim().toLowerCase();
+  if(isSimple()){selectMode=false;reorderMode=false;}
+  if(g!=='category'||qx) reorderMode=false;
   const active=S.prayers.filter(isActive).filter(p=>!qx||p.title.toLowerCase().includes(qx)||(p.notes||'').toLowerCase().includes(qx)).sort(sortPrayers);
   let h=`<header class="top"><div class="eyebrow">Prayer list</div><h1>My Prayers</h1>
     <p class="sub">${S.prayers.filter(isActive).length} active · ${S.prayers.filter(p=>p.answered).length} answered</p></header>
@@ -637,11 +693,20 @@ function renderList(app){
     <div class="seg" style="margin-top:10px">
       <button data-g="category" class="${g==='category'?'on':''}">Category</button>
       <button data-g="day" class="${g==='day'?'on':''}">Day</button>
-      <button data-g="freq" class="${g==='freq'?'on':''}">Frequency</button></div>`;
+      <button data-g="freq" class="${g==='freq'?'on':''}">Frequency</button></div>
+    <div class="toolbar fo" style="margin:10px 0 0"><span class="sp"></span>
+      ${g==='category'&&!qx&&!selectMode?`<button class="btn${reorderMode?' primary':''}" data-lact="reorder">${reorderMode?'✓ Done':'↕ Reorder'}</button>`:''}
+      ${reorderMode?'':`<button class="btn${selectMode?' primary':''}" data-lact="select">${selectMode?'✓ Done':'☑ Select'}</button>`}</div>`;
+  if(g==='day'){
+    const loads=[0,1,2,3,4,5,6].map(dayLoad), max=Math.max(1,...loads);
+    h+=`<div class="card" style="margin-top:12px"><span class="label">Topics each day</span><div class="weekbars">${loads.map((n,k)=>{const d=new Date();d.setDate(d.getDate()+k);
+      return `<div class="wb${k===0?' today':''}"><b>${n}</b><i style="height:${Math.round(n/max*44)+4}px"></i><span>${k===0?'Today':DOW[d.getDay()].slice(0,2)}</span></div>`;}).join('')}</div>
+      <button class="btn ghost block fo" data-act="balance" style="margin-top:12px">⚖ Balance my week</button></div>`;
+  }
   let groups=[];
   if(g==='category'){
-    S.categories.forEach(c=>groups.push({title:c.name,color:c.color,items:active.filter(p=>p.catId===c.id),o:{hideCat:true},pray:c.id}));
-    groups.push({title:'Uncategorised',items:active.filter(p=>!catOf(p)),o:{hideCat:true},pray:'__none'});
+    S.categories.forEach(c=>groups.push({title:c.name,color:c.color,items:active.filter(p=>p.catId===c.id).sort(ordCmp),o:{hideCat:true,reorder:true},pray:c.id}));
+    groups.push({title:'Uncategorised',items:active.filter(p=>!catOf(p)).sort(ordCmp),o:{hideCat:true,reorder:true},pray:'__none'});
   } else if(g==='day'){
     const todayDow=new Date().getDay();
     // Start from today, go around the week
@@ -652,6 +717,7 @@ function renderList(app){
     }
     groups.push({title:'Monthly',items:active.filter(p=>p.freq.type==='monthly'),o:{}});
     groups.push({title:'Every few days',items:active.filter(p=>p.freq.type==='interval'),o:{}});
+    groups.push({title:'Rotation — take turns',items:active.filter(p=>p.freq.type==='rotate'),o:{}});
   } else {
     FREQ_ORDER.forEach(f=>groups.push({title:FREQ_NAMES[f],items:active.filter(p=>p.freq.type===f),o:{hideFreq:f!=='weekly'&&f!=='monthly'&&f!=='interval'}}));
   }
@@ -660,20 +726,83 @@ function renderList(app){
     h+=`<div class="card empty" style="margin-top:16px"><div class="big">📋</div><h2>${qx?'No matches':'No prayers yet'}</h2>
       <p class="muted">${qx?'Try a different word.':'Tap + to add a prayer topic.'}</p></div>`;
   }
-  shown.forEach(gr=>{
-    h+=`<div class="group"><h3>${gr.color?`<span class="dot" style="background:${esc(gr.color)}"></span>`:''}${esc(gr.title)}<span class="count">${gr.items.length}</span>${gr.pray?`<button class="catpray" data-catpray="${esc(gr.pray)}" aria-label="Pray for ${esc(gr.title)}">🙏🏻</button>`:''}</h3>`+
+  shown.forEach((gr,gi)=>{
+    const right=selectMode?`<button class="linkbtn" data-selall="${gi}" style="margin-left:8px">${gr.items.every(p=>sel.has(p.id))?'None':'All'}</button>`
+      :(gr.pray&&!reorderMode?`<button class="catpray" data-catpray="${esc(gr.pray)}" aria-label="Pray for ${esc(gr.title)}">🙏🏻</button>`:'');
+    h+=`<div class="group"><h3>${gr.color?`<span class="dot" style="background:${esc(gr.color)}"></span>`:''}${esc(gr.title)}<span class="count">${gr.items.length}</span>${right}</h3>`+
       gr.items.map(p=>itemHTML(p,gr.o)).join('')+`</div>`;
   });
-  h+=`<div style="height:70px"></div>`;
+  h+=`<div style="height:${selectMode?150:70}px"></div>`;
+  if(selectMode) h+=`<div class="bulkbar"><span><b>${sel.size}</b> selected</span>
+    <button data-bulk="cat" ${sel.size?'':'disabled'}>Category</button><button data-bulk="sched" ${sel.size?'':'disabled'}>Schedule</button>
+    <button data-bulk="pause" ${sel.size?'':'disabled'}>Pause</button><button data-bulk="del" class="dangerTxt" ${sel.size?'':'disabled'}>Delete</button></div>`;
   app.innerHTML=h;
   const s=$('#search'); s.oninput=()=>{listSearch=s.value;const pos=s.selectionStart;renderList(app);const n=$('#search');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}};
   app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S.prefs.listGroup=b.dataset.g;save();render();});
   app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editPrayer(S.prayers.find(x=>x.id===b.dataset.edit)));
+  bindCommon(app);
+  app.querySelectorAll('[data-lact]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.lact==='select'){selectMode=!selectMode; sel.clear();} else reorderMode=!reorderMode;
+    render();});
+  app.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{const id=b.dataset.sel; sel.has(id)?sel.delete(id):sel.add(id); renderList(app);});
+  app.querySelectorAll('[data-selall]').forEach(b=>b.onclick=()=>{const gr=shown[+b.dataset.selall]; const all=gr.items.every(p=>sel.has(p.id));
+    gr.items.forEach(p=>all?sel.delete(p.id):sel.add(p.id)); renderList(app);});
+  app.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>moveOrder(b.dataset.up,-1));
+  app.querySelectorAll('[data-down]').forEach(b=>b.onclick=()=>moveOrder(b.dataset.down,1));
+  app.querySelectorAll('[data-bulk]').forEach(b=>b.onclick=()=>bulkAction(b.dataset.bulk));
   app.querySelectorAll('[data-catpray]').forEach(b=>b.onclick=()=>{
     const id=b.dataset.catpray, c=S.categories.find(x=>x.id===id);
     const list=S.prayers.filter(p=>canPrayNow(p)&&(id==='__none'?!catOf(p):p.catId===id)).sort(sortPrayers);
     startExtra(c?c.name:'Uncategorised',list);
   });
+}
+
+function moveOrder(id,dir){
+  const p=S.prayers.find(x=>x.id===id); if(!p) return;
+  const key=catKey(p);
+  const grp=S.prayers.filter(x=>isActive(x)&&catKey(x)===key).sort(ordCmp);
+  grp.forEach((x,i)=>x.order=i);
+  const i=grp.indexOf(p), j=i+dir; if(j<0||j>=grp.length) return;
+  grp[i].order=j; grp[j].order=i; save(); render();
+}
+function bulkDone(msg){selectMode=false; sel.clear(); save(); closeSheet(); render(); toast(msg);}
+function bulkAction(kind){
+  const list=S.prayers.filter(p=>sel.has(p.id)); if(!list.length) return;
+  const n=list.length, now=Date.now();
+  if(kind==='del'){ if(confirm('Delete '+n+' prayer'+(n>1?'s':'')+'?\n\nThey stay in Settings → Recently deleted for 30 days.')){selectMode=false; sel.clear(); trashPrayers(list);} return; }
+  if(kind==='cat'){
+    const el=sheet(`<h2>Move ${n} to category</h2><select id="bCat">${S.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}<option value="">Uncategorised</option></select>
+      <button class="btn primary block" id="bOk" style="margin-top:14px">Move</button><button class="btn block" id="bNo" style="margin-top:10px">Cancel</button>`);
+    el.querySelector('#bNo').onclick=closeSheet;
+    el.querySelector('#bOk').onclick=()=>{const v=el.querySelector('#bCat').value||null; list.forEach(p=>{p.catId=v;p.updatedAt=now;}); bulkDone('Moved '+n+' prayer'+(n>1?'s':''));};
+    return;
+  }
+  if(kind==='pause'){
+    const el=sheet(`<h2>Pause ${n} prayer${n>1?'s':''}</h2><span class="label">Pause until <small>(they come back on this date)</small></span><input type="date" id="bDate">
+      <button class="btn primary block" id="bOk" style="margin-top:14px">Pause</button><button class="btn block" id="bRes" style="margin-top:10px">Resume now (remove pause)</button>
+      <button class="btn block" id="bNo" style="margin-top:10px">Cancel</button>`);
+    el.querySelector('#bNo').onclick=closeSheet;
+    el.querySelector('#bOk').onclick=()=>{const v=el.querySelector('#bDate').value; if(!v){toast('Pick a date');return;} list.forEach(p=>{p.pausedUntil=v;p.updatedAt=now;}); bulkDone('Paused until '+fmtDate(v));};
+    el.querySelector('#bRes').onclick=()=>{list.forEach(p=>{p.pausedUntil=null;p.updatedAt=now;}); bulkDone('Resumed');};
+    return;
+  }
+  if(kind==='sched'){
+    const f=newFreq(null); const keys=[...new Set(list.map(catKey))];
+    const rot={n:rotPerDay(keys[0]),label:keys.length>1?'each of their categories':((S.categories.find(c=>c.id===keys[0])||{}).name||'Uncategorised'),note:''};
+    const el=sheet(`<h2>Schedule for ${n} prayer${n>1?'s':''}</h2>
+      <select id="bType">${FREQ_ORDER.map(k=>`<option value="${k}" ${f.type===k?'selected':''}>${FREQ_NAMES[k]}</option>`).join('')}</select>
+      <p class="small muted" id="bHelp" style="margin:8px 2px 0"></p><div id="bExtra" style="margin-top:10px"></div>
+      <button class="btn primary block" id="bOk" style="margin-top:14px">Apply</button><button class="btn block" id="bNo" style="margin-top:10px">Cancel</button>`);
+    const draw=()=>drawFreqUI(el.querySelector('#bExtra'),el.querySelector('#bHelp'),f,rot);
+    draw(); el.querySelector('#bType').onchange=e=>{f.type=e.target.value;draw();};
+    el.querySelector('#bNo').onclick=closeSheet;
+    el.querySelector('#bOk').onclick=()=>{
+      if(f.type==='weekly'&&!f.days.length){toast('Pick at least one day');return;}
+      const c=cleanFreq(f); list.forEach(p=>{p.freq=JSON.parse(JSON.stringify(c));p.updatedAt=now;});
+      if(f.type==='rotate') keys.forEach(k=>setRotPerDay(k,rot.n));
+      bulkDone('Updated '+n+' prayer'+(n>1?'s':''));
+    };
+  }
 }
 
 /* ---------- ANSWERED ---------- */
@@ -701,7 +830,7 @@ function answeredSheet(p){
     <button class="btn danger block" id="aDel" style="margin-top:10px">Delete</button>`);
   el.querySelector('#aSave').onclick=()=>{p.answered.date=el.querySelector('#aDate').value||ymd();p.answered.note=el.querySelector('#aNote').value.trim();p.updatedAt=Date.now();save();closeSheet();render();};
   el.querySelector('#aRestore').onclick=()=>{p.answered=null;p.updatedAt=Date.now();save();closeSheet();render();toast('Moved back to active prayers');};
-  el.querySelector('#aDel').onclick=()=>{if(confirm('Delete “'+p.title+'” permanently?')){S.prayers=S.prayers.filter(x=>x!==p);save();closeSheet();render();}};
+  el.querySelector('#aDel').onclick=()=>{if(confirm('Delete “'+p.title+'”? It stays in Recently deleted for 30 days.')){closeSheet();trashPrayers([p]);}};
 }
 
 /* ---------- SETTINGS ---------- */
@@ -731,6 +860,10 @@ function renderSettings(app){
     Last export: <b>${S.lastExport?esc(fmtDate(S.lastExport.slice(0,10))):'never'}</b></p>
     <div class="row"><button class="btn primary grow" data-act="export">⬇ Export</button><button class="btn grow" data-act="import">⬆ Import</button></div></div>
 
+  <div class="card" style="margin-top:12px"><span class="label">Recently deleted</span>
+    <p class="small muted" style="margin:0 0 ${(S.trash||[]).length?10:0}px">${(S.trash||[]).length?(S.trash.length+' prayer'+(S.trash.length>1?'s':'')+' — restore within 30 days.'):'Deleted prayers wait here for 30 days, so you can restore them.'}</p>
+    ${(S.trash||[]).length?'<button class="btn block" data-act="trash">🗑 View recently deleted</button>':''}</div>
+
   <div class="card" style="margin-top:12px"><span class="label">Text size</span>
     <div class="row"><button class="btn grow" data-act="tsdown"><span style="font-size:13px">A−</span> Smaller</button><b style="min-width:56px;text-align:center">${Math.round((S.prefs.ts||1)*100)}%</b><button class="btn grow" data-act="tsup"><span style="font-size:20px;font-weight:600">A+</span> Larger</button></div></div>
 
@@ -759,6 +892,8 @@ function bindCommon(root){
       else if(a==='snooze'){S.backupSnooze=ymd();save();render();}
       else if(a==='newsession'){newSession();render();toast('New session started');}
       else if(a==='addcat') editCategory(null);
+      else if(a==='trash') trashSheet();
+      else if(a==='balance') balanceSheet(false);
       else if(a==='tsup'){stepTS(1); if(tab==='settings') render();}
       else if(a==='tsdown'){stepTS(-1); if(tab==='settings') render();}
       else if(a==='reset'){ if(confirm('Erase ALL prayers, categories and history on this device? This cannot be undone. (Export first if unsure.)')){localStorage.removeItem(KEY);S=defaults();newSession();save();render();toast('All data erased');} }
@@ -783,15 +918,173 @@ function sheet(inner,opts={}){
 function closeSheet(){const b=$('#backdrop'); if(b) b.remove(); document.body.style.overflow='';
   const vv=window.visualViewport; if(vv&&vvFit){vv.removeEventListener('resize',vvFit);vv.removeEventListener('scroll',vvFit);vvFit=null;}}
 
+/* ---------- frequency editor (shared) ---------- */
+const FREQ_HELP={session:'Shows every time you pray, even if you prayed earlier today. For urgent needs — until it’s answered.',
+  daily:'Shows once a day. Once prayed, it waits until tomorrow.',weekly:'Shows only on the days you pick.',
+  monthly:'Shows once a month on the date you pick (last day of the month for short months).',interval:'Shows every few days, counting from the start date.',
+  rotate:'Topics in the same category take turns. Each day the app picks the ones you haven’t prayed for the longest — no need to choose days.'};
+function drawFreqUI(x,helpEl,f,rot){
+  helpEl.textContent=FREQ_HELP[f.type]||'';
+  const t=ymd();
+  if(f.type==='weekly'){
+    x.innerHTML=`<div class="days">${[1,2,3,4,5,6,0].map(i=>`<button type="button" data-d="${i}" class="${f.days.includes(i)?'on':''}">${DOW[i].slice(0,2)}</button>`).join('')}</div>`;
+    x.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=+b.dataset.d; f.days=f.days.includes(i)?f.days.filter(z=>z!==i):f.days.concat(i); b.classList.toggle('on');});
+  } else if(f.type==='monthly'){
+    x.innerHTML=`<div class="row"><span class="muted">On day</span><select class="grow fDom">${Array.from({length:31},(_,i)=>`<option ${+f.dom===i+1?'selected':''}>${i+1}</option>`).join('')}</select><span class="muted">of each month</span></div>`;
+    x.querySelector('.fDom').onchange=e=>f.dom=+e.target.value;
+  } else if(f.type==='interval'){
+    x.innerHTML=`<div class="row"><span class="muted">Every</span><input type="number" class="fN" min="1" max="365" value="${esc(f.n)}" style="width:90px"><span class="muted">days, starting</span></div>
+      <input type="date" class="fStart" value="${esc(f.start)}" style="margin-top:8px">`;
+    x.querySelector('.fN').oninput=e=>f.n=Math.max(1,parseInt(e.target.value)||1);
+    x.querySelector('.fStart').onchange=e=>f.start=e.target.value||t;
+  } else if(f.type==='rotate'){
+    x.innerHTML=`<div class="row"><input type="number" class="fRot" min="1" max="50" value="${esc(rot.n)}" style="width:90px"><span class="muted">a day from <b>${esc(rot.label)}</b></span></div>
+      ${rot.note?`<p class="small muted" style="margin:6px 2px 0">${esc(rot.note)}</p>`:''}`;
+    x.querySelector('.fRot').oninput=e=>rot.n=Math.max(1,parseInt(e.target.value)||1);
+  } else x.innerHTML='';
+}
+function cleanFreq(f){
+  const c={type:f.type};
+  if(f.type==='weekly') c.days=f.days.slice().sort();
+  if(f.type==='monthly') c.dom=+f.dom;
+  if(f.type==='interval'){c.n=Math.max(1,+f.n||1);c.start=f.start||ymd();}
+  return c;
+}
+function newFreq(src){
+  const td=new Date(); const f=src?JSON.parse(JSON.stringify(src)):{type:'daily'};
+  if(!f.days) f.days=[td.getDay()]; if(!f.dom) f.dom=td.getDate(); if(!f.n) f.n=2; if(!f.start) f.start=ymd();
+  return f;
+}
+
+/* ---------- recently deleted ---------- */
+function trashPrayers(list){
+  const at=Date.now(); S.trash=S.trash||[];
+  list.forEach(p=>{S.prayers=S.prayers.filter(x=>x!==p); S.trash.unshift({p,at});});
+  save(); render();
+  toast(list.length>1?list.length+' prayers moved to Recently deleted':'Moved to Recently deleted',()=>restoreFromTrash(list.map(p=>p.id)));
+}
+function restoreFromTrash(ids){
+  S.trash=(S.trash||[]).filter(x=>{ if(ids.includes(x.p.id)){ if(!S.prayers.some(y=>y.id===x.p.id)) S.prayers.push(x.p); return false;} return true; });
+  save(); render();
+}
+function trashSheet(){
+  const el=sheet(`<h2>🗑 Recently deleted</h2><p class="small muted" style="text-align:center;margin-top:-6px">Kept for 30 days, then removed for good.</p>
+    <div id="tList"></div><button class="btn block" id="tClose" style="margin-top:14px">Close</button>`);
+  const draw=()=>{
+    const items=S.trash||[];
+    el.querySelector('#tList').innerHTML=items.length?items.map(x=>{const d=Math.floor((Date.now()-x.at)/864e5);
+      return `<div class="item"><div class="body"><div class="t">${esc(x.p.title)}</div><div class="s">Deleted ${d<1?'today':d===1?'yesterday':d+' days ago'} · ${30-d} days left</div></div>
+        <button class="linkbtn" data-res="${esc(x.p.id)}">Restore</button><button data-kill="${esc(x.p.id)}" aria-label="Delete forever" style="border:0;background:none;color:var(--muted);font-size:17px">✕</button></div>`;}).join('')
+      +`<button class="btn danger block" id="tEmpty" style="margin-top:12px">Empty now</button>`
+      :'<p class="muted" style="text-align:center">Nothing here.</p>';
+    el.querySelectorAll('[data-res]').forEach(b=>b.onclick=()=>{restoreFromTrash([b.dataset.res]);toast('Restored');draw();});
+    el.querySelectorAll('[data-kill]').forEach(b=>b.onclick=()=>{if(!confirm('Delete this prayer forever?'))return; S.trash=S.trash.filter(x=>x.p.id!==b.dataset.kill); save(); render(); draw();});
+    const e=el.querySelector('#tEmpty'); if(e) e.onclick=()=>{if(!confirm('Permanently delete everything in Recently deleted?'))return; S.trash=[]; save(); render(); draw();};
+  };
+  draw(); el.querySelector('#tClose').onclick=closeSheet;
+}
+
+/* ---------- balance my week ---------- */
+const PAIRS=[0,1,2,3,4,5,6].map(d=>[d,(d+3)%7].sort());
+const MONFIRST=[1,2,3,4,5,6,0];
+function daysLabel(ds){return MONFIRST.filter(d=>ds.includes(d)).map(d=>DOW[d]).join(', ');}
+function planBalance(){
+  const t=ymd(); const base=[0,0,0,0,0,0,0]; const movable=[];
+  S.prayers.filter(p=>isActive(p)&&!isEnded(p,t)).forEach(p=>{
+    const f=p.freq;
+    if(f.type==='session'||f.type==='daily') base.forEach((_,d)=>base[d]++);
+    else if(f.type==='weekly'){ const ds=f.days||[]; if(!p.pinDays&&(ds.length===1||ds.length===2)) movable.push(p); else ds.forEach(d=>base[d]++); }
+  });
+  rotKeys().forEach(key=>{const n=Math.min(rotPerDay(key),rotPool(key,t).length); base.forEach((_,d)=>base[d]+=n);});
+  const before=base.slice(); movable.forEach(p=>p.freq.days.forEach(d=>before[d]++));
+  // start from the current days and make the fewest moves that even things out
+  const load=before.slice(), person={};
+  const pk=p=>p.title.includes(':')?p.title.split(':')[0].trim().toLowerCase():'#'+p.id;
+  const cur=new Map(); movable.forEach(p=>{const ds=p.freq.days.slice().sort(); cur.set(p,ds); const pl=person[pk(p)]=person[pk(p)]||[0,0,0,0,0,0,0]; ds.forEach(d=>pl[d]++);});
+  const sq=a=>a.reduce((s,x)=>s+x*x,0);
+  for(let it=0;it<300;it++){
+    let best=null,bestGain=0.5;
+    movable.forEach(p=>{
+      const from=cur.get(p), pl=person[pk(p)];
+      const opts=from.length===2?PAIRS:[0,1,2,3,4,5,6].map(d=>[d]);
+      opts.forEach(o=>{
+        if(JSON.stringify(o)===JSON.stringify(from)) return;
+        const L=load.slice(), P=pl.slice();
+        from.forEach(d=>{L[d]--;P[d]--;}); o.forEach(d=>{L[d]++;P[d]++;});
+        const gain=(sq(load)-sq(L))+0.5*(sq(pl)-sq(P));
+        if(gain>bestGain){bestGain=gain;best={p,o};}
+      });
+    });
+    if(!best) break;
+    const from=cur.get(best.p), pl=person[pk(best.p)];
+    from.forEach(d=>{load[d]--;pl[d]--;}); best.o.forEach(d=>{load[d]++;pl[d]++;}); cur.set(best.p,best.o.slice());
+  }
+  const moves=[];
+  movable.forEach(p=>{const from=p.freq.days.slice().sort(), to=cur.get(p); if(JSON.stringify(from)!==JSON.stringify(to)) moves.push({p,from,to:to.slice()});});
+  return {moves,before,after:load};
+}
+function barsHTML(arr){
+  const max=Math.max(1,...arr);
+  return `<div class="weekbars">${MONFIRST.map(d=>`<div class="wb"><b>${arr[d]}</b><i style="height:${Math.round(arr[d]/max*44)+4}px"></i><span>${DOW[d].slice(0,2)}</span></div>`).join('')}</div>`;
+}
+function balanceSheet(openList){
+  const pl=planBalance();
+  if(!pl.moves.length){closeSheet();toast('Your week is already balanced');return;}
+  const el=sheet(`<h2>⚖ Balance my week</h2>
+    <p class="small muted" style="text-align:center;margin-top:-6px">Spreads your weekday topics evenly. Daily, urgent, rotation and 📌 pinned topics stay where they are.</p>
+    <div class="card"><span class="label">Now</span>${barsHTML(pl.before)}<span class="label" style="margin-top:14px">After balancing</span>${barsHTML(pl.after)}</div>
+    <details class="field" ${openList?'open':''}><summary class="label" style="cursor:pointer">${pl.moves.length} topic${pl.moves.length>1?'s':''} will move — tap to see ▾</summary>
+      <p class="small muted" style="margin:0 2px 6px">Tap 📌 to keep a topic on its current day (e.g. pastors on Sunday).</p>
+      ${pl.moves.map(m=>`<div class="tl"><div class="x">${esc(m.p.title)}<div class="small muted">${daysLabel(m.from)} → <b>${daysLabel(m.to)}</b></div></div>
+        <button class="iconbtn" data-pin="${m.p.id}" aria-label="Keep its days">📌</button></div>`).join('')}</details>
+    <button class="btn primary block" id="bApply" style="margin-top:14px">Apply</button>
+    <button class="btn block" id="bCancel" style="margin-top:10px">Cancel</button>`);
+  el.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>{const p=S.prayers.find(x=>x.id===b.dataset.pin); p.pinDays=true; save(); toast('📌 Kept on '+daysLabel(p.freq.days)); balanceSheet(true);});
+  el.querySelector('#bCancel').onclick=closeSheet;
+  el.querySelector('#bApply').onclick=()=>{
+    const old=pl.moves.map(m=>[m.p,m.from]);
+    pl.moves.forEach(m=>{m.p.freq={type:'weekly',days:m.to}; m.p.updatedAt=Date.now();});
+    save(); closeSheet(); render();
+    toast('Week balanced · '+pl.moves.length+' moved',()=>{old.forEach(([p,d])=>{p.freq={type:'weekly',days:d};}); save(); render();});
+  };
+}
+
+/* ---------- answered-prayer remembrance ---------- */
+function memory(){
+  const t=ymd(); if(S.memDismiss===t) return null;
+  const ans=S.prayers.filter(p=>p.answered&&p.answered.date&&p.answered.date<t);
+  if(!ans.length) return null;
+  const td=parseD(t);
+  const lab=a=>{const d=parseD(a.answered.date);
+    if(daysBetween(a.answered.date,t)===7) return 'One week ago today';
+    if(d.getDate()!==td.getDate()) return null;
+    const m=(td.getFullYear()-d.getFullYear())*12+(td.getMonth()-d.getMonth());
+    if(m>0&&m%12===0) return m===12?'One year ago today':(m/12)+' years ago today';
+    return {1:'One month ago today',3:'Three months ago today',6:'Six months ago today'}[m]||null;};
+  for(const a of ans){const l=lab(a); if(l) return {p:a,label:l};}
+  if(td.getDay()===0){ // on Sundays, recall one older answer
+    const older=ans.filter(a=>daysBetween(a.answered.date,t)>=14);
+    if(older.length){let h=0; for(const ch of t) h=(h*31+ch.charCodeAt(0))>>>0; return {p:older[h%older.length],label:'Remember'};}
+  }
+  return null;
+}
+function memoryHTML(){
+  const m=memory(); if(!m) return '';
+  const a=m.p.answered;
+  return `<div class="card memory" data-mem="${m.p.id}"><div class="row" style="align-items:flex-start">
+    <div class="grow"><div class="eyebrow">✨ ${esc(m.label)}</div>
+    <div style="font-weight:600;margin-top:4px">God answered: ${esc(m.p.title)}</div>
+    ${a.note?`<div class="small muted" style="margin-top:2px">${esc(trunc(a.note,140))}</div>`:''}
+    <div class="small muted" style="margin-top:4px">${esc(fmtDate(a.date))}</div></div>
+    <button class="linkbtn" data-memclose="1" aria-label="Hide for today">✕</button></div></div>`;
+}
+
 /* ---------- edit prayer ---------- */
 function editPrayer(p,tpl){
   const isNew=!p; const src=p||tpl||null; const t=ymd(); const td=new Date();
-  const f=src?JSON.parse(JSON.stringify(src.freq)):{type:'daily'};
-  if(!f.days) f.days=[td.getDay()];
-  if(!f.dom) f.dom=td.getDate();
-  if(!f.n) f.n=2;
-  if(!f.start) f.start=t;
+  const f=newFreq(src&&src.freq);
   let catId=src?src.catId:(S.categories[0]||{}).id||null;
+  const rot={n:rotPerDay(catId||'__none'),label:'',note:''};
   const catOpts=()=>S.categories.map(c=>`<option value="${c.id}" ${c.id===catId?'selected':''}>${esc(c.name)}</option>`).join('')+
     `<option value="" ${!catId?'selected':''}>Uncategorised</option><option value="__new">+ New category…</option>`;
   const el=sheet(`<h2>${p?'Edit prayer':tpl?'Copy of prayer':'New prayer'}</h2>
@@ -807,6 +1100,7 @@ function editPrayer(p,tpl){
         <div class="row"><input type="date" id="fPause" class="grow" value="${esc(src&&src.pausedUntil||'')}"><button class="btn" type="button" data-clear="fPause">Clear</button></div></div>
       <div class="field"><span class="label">Stop after <small>(for temporary needs)</small></span>
         <div class="row"><input type="date" id="fEnd" class="grow" value="${esc(src&&src.endDate||'')}"><button class="btn" type="button" data-clear="fEnd">Clear</button></div></div>
+      <label class="row small" style="margin-top:14px;gap:10px"><input type="checkbox" id="fPin" ${src&&src.pinDays?'checked':''} style="width:22px;height:22px;flex:none"> 📌 Keep its days when I balance the week</label>
     </details>
     <button class="btn primary block" id="fSave" style="margin-top:18px">${isNew?'Add prayer':'Save changes'}</button>
     ${isNew?'':`<div class="row" style="margin-top:10px">
@@ -818,24 +1112,12 @@ function editPrayer(p,tpl){
         <div class="row"><input type="text" id="fUpd" class="grow" maxlength="500" placeholder="Add a short update…"><button class="btn primary" type="button" id="fUpdAdd">Add</button></div>
         <div id="fUpdList">${timelineHTML(p,true)}</div></div>`}`);
 
-  const help={session:'Shows every time you pray, even if you prayed earlier today. For urgent needs — until it’s answered.',
-    daily:'Shows once a day. Once prayed, it waits until tomorrow.',weekly:'Shows only on the days you pick.',
-    monthly:'Shows once a month on the date you pick (last day of the month for short months).',interval:'Shows every few days, counting from the start date.'};
   function drawExtra(){
-    el.querySelector('#fHelp').textContent=help[f.type];
-    const x=el.querySelector('#fExtra');
-    if(f.type==='weekly'){
-      x.innerHTML=`<div class="days">${[1,2,3,4,5,6,0].map(i=>`<button type="button" data-d="${i}" class="${f.days.includes(i)?'on':''}">${DOW[i].slice(0,2)}</button>`).join('')}</div>`;
-      x.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=+b.dataset.d; f.days=f.days.includes(i)?f.days.filter(z=>z!==i):f.days.concat(i); b.classList.toggle('on');});
-    } else if(f.type==='monthly'){
-      x.innerHTML=`<div class="row"><span class="muted">On day</span><select id="fDom" class="grow">${Array.from({length:31},(_,i)=>`<option ${+f.dom===i+1?'selected':''}>${i+1}</option>`).join('')}</select><span class="muted">of each month</span></div>`;
-      x.querySelector('#fDom').onchange=e=>f.dom=+e.target.value;
-    } else if(f.type==='interval'){
-      x.innerHTML=`<div class="row"><span class="muted">Every</span><input type="number" id="fN" min="1" max="365" value="${esc(f.n)}" style="width:90px"><span class="muted">days, starting</span></div>
-        <input type="date" id="fStart" value="${esc(f.start)}" style="margin-top:8px">`;
-      x.querySelector('#fN').oninput=e=>f.n=Math.max(1,parseInt(e.target.value)||1);
-      x.querySelector('#fStart').onchange=e=>f.start=e.target.value||t;
-    } else x.innerHTML='';
+    const key=catId||'__none'; const c=S.categories.find(x=>x.id===key);
+    rot.label=c?c.name:'Uncategorised';
+    const others=S.prayers.filter(q=>q!==p&&q.freq.type==='rotate'&&catKey(q)===key&&isActive(q)).length;
+    rot.note=(others+1)+(others?' topics take':' topic takes')+' turns in '+rot.label+(others?' (including this one).':'.')+' The number a day is shared by the whole category.';
+    drawFreqUI(el.querySelector('#fExtra'),el.querySelector('#fHelp'),f,rot);
   }
   drawExtra();
   el.querySelector('#fType').onchange=e=>{f.type=e.target.value;drawExtra();};
@@ -846,17 +1128,16 @@ function editPrayer(p,tpl){
       if(name){const c={id:uid(),name,color:COLORS[S.categories.length%COLORS.length]};S.categories.push(c);save();catId=c.id;}
       sel.innerHTML=catOpts();
     } else catId=sel.value||null;
+    rot.n=rotPerDay(catId||'__none'); drawExtra();
   };
   el.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{el.querySelector('#'+b.dataset.clear).value='';});
   el.querySelector('#fSave').onclick=()=>{
     const title=el.querySelector('#fTitle').value.trim();
     if(!title){el.querySelector('#fTitle').focus();toast('Please enter a prayer topic');return;}
     if(f.type==='weekly'&&!f.days.length){toast('Pick at least one day');return;}
-    const clean={type:f.type};
-    if(f.type==='weekly') clean.days=f.days.slice().sort();
-    if(f.type==='monthly') clean.dom=+f.dom;
-    if(f.type==='interval'){clean.n=Math.max(1,+f.n||1);clean.start=f.start||t;}
-    const data={title,notes:el.querySelector('#fNotes').value.trim(),catId:catId||null,freq:clean,
+    const clean=cleanFreq(f);
+    if(f.type==='rotate') setRotPerDay(catId||'__none',rot.n);
+    const data={pinDays:el.querySelector('#fPin').checked,title,notes:el.querySelector('#fNotes').value.trim(),catId:catId||null,freq:clean,
       pausedUntil:el.querySelector('#fPause').value||null,endDate:el.querySelector('#fEnd').value||null,updatedAt:Date.now()};
     if(isNew){S.prayers.push(Object.assign({id:uid(),createdAt:Date.now(),count:0,lastPrayedDate:null,answered:null,updates:[]},data));toast('Prayer added');}
     else {Object.assign(p,data); toast('Saved');}
@@ -872,8 +1153,8 @@ function editPrayer(p,tpl){
     el.querySelector('#fUpdAdd').onclick=addU;
     el.querySelector('#fUpd').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addU();}};
     el.querySelector('#fDel').onclick=()=>{
-      if(confirm('Delete “'+p.title+'”? This cannot be undone.\n\n(Tip: if it was answered, use “Mark as answered” instead to keep it.)')){
-        S.prayers=S.prayers.filter(x=>x!==p);save();closeSheet();render();toast('Prayer deleted');}
+      if(confirm('Delete “'+p.title+'”?\n\nIt stays in Settings → Recently deleted for 30 days.\n(If it was answered, use “Mark as answered” instead.)')){
+        closeSheet(); trashPrayers([p]);}
     };
   }
   if(isNew) setTimeout(()=>el.querySelector('#fTitle').focus(),250);
