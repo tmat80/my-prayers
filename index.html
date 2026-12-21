@@ -297,7 +297,7 @@ function ago(dateStr){
 function defaults(){
   const cats=[['Family',0],['Church',2],['Friends',3],['Personal',4],['Work',6],['World',1]]
     .map(([name,c])=>({id:uid(),name,color:COLORS[c]}));
-  return {version:1,categories:cats,prayers:[],days:{},session:null,prefs:{prayMode:'cards',listGroup:'category',theme:'auto'},lastExport:null,backupSnooze:null,trash:[]};
+  return {version:1,categories:cats,prayers:[],days:{},session:null,prefs:{prayMode:'cards',listGroup:'category',theme:'auto'},lastExport:null,backupSnooze:null,trash:[],sync:{on:false},deletedIds:{}};
 }
 let S;
 function load(){
@@ -312,9 +312,17 @@ function normalize(o){
   o.prefs=Object.assign({},d.prefs,o.prefs||{});
   o.prayers.forEach(p=>{p.freq=p.freq||{type:'daily'}; if(!p.id)p.id=uid();});
   o.trash=Array.isArray(o.trash)?o.trash.filter(x=>x&&x.p&&Date.now()-x.at<30*864e5):[];
+  o.sync=o.sync&&typeof o.sync==='object'?o.sync:{on:false};
+  o.deletedIds=o.deletedIds&&typeof o.deletedIds==='object'?o.deletedIds:{};
+  Object.keys(o.deletedIds).forEach(k=>{if(Date.now()-o.deletedIds[k]>90*864e5) delete o.deletedIds[k];});
   return o;
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save — storage full?')}}
+function rawSave(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save — storage full?')}}
+let syncTimer=null, syncing=false;
+function save(){
+  if(!syncing&&S.sync&&S.sync.on){ S.sync.dirty=true; clearTimeout(syncTimer); syncTimer=setTimeout(()=>{ if(getToken()) syncNow(false); },4000); }
+  rawSave();
+}
 S=load();
 
 /* ---------- session ---------- */
@@ -332,7 +340,7 @@ function ordCmp(a,b){const oa=a.order==null?1e9:a.order, ob=b.order==null?1e9:b.
 /* rotation: topics in a category take turns, N a day, least recently prayed first */
 function catKey(p){return catOf(p)?p.catId:'__none';}
 function rotPerDay(key){const c=S.categories.find(x=>x.id===key); return Math.max(1,+(c?c.rotate:S.rotNone)||2);}
-function setRotPerDay(key,n){const c=S.categories.find(x=>x.id===key); if(c) c.rotate=n; else S.rotNone=n;}
+function setRotPerDay(key,n){const c=S.categories.find(x=>x.id===key); if(c){c.rotate=n;c.updatedAt=Date.now();} else S.rotNone=n;}
 function rotPool(key,t){return S.prayers.filter(p=>p.freq.type==='rotate'&&catKey(p)===key&&isActive(p)&&!isPaused(p,t)&&!isEnded(p,t));}
 function rotKeys(){return [...new Set(S.prayers.filter(p=>p.freq.type==='rotate'&&isActive(p)).map(catKey))];}
 function rotPicks(key){
@@ -437,7 +445,6 @@ function markPrayed(p,silent){
   S.days[t]=(S.days[t]||0)+1;
   if(extra){ if(!extra.done.includes(p.id)) extra.done.push(p.id); extra.current=null; if(!extra.firstAt) extra.firstAt=extra.cardAt||Date.now(); extra.lastAt=Date.now(); }
   touch(); save();
-  try{navigator.vibrate&&navigator.vibrate(12);}catch(e){}
   if(!silent){
     const STREAKS=[3,7,14,21,30,40,50,75,100,150,200,365,500,730,1000], COUNTS=[10,25,40,50,75,100,150,200,300,365,500,1000];
     const st=S.days[t]===1?streak():0, name=trunc(p.title.replace(/\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]+\s*$/u,''),30);
@@ -508,8 +515,8 @@ let listSearch='';
 let selectMode=false, reorderMode=false; const sel=new Set();
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;selectMode=false;reorderMode=false;sel.clear();window.scrollTo(0,0);render();});
 /* ---------- help ---------- */
-const HELP_B={"session": {"s": "Shows only what's due today. ✓ Prayed ticks it off until its next day; Later moves it to the end. Urgent topics come back every time you pray.", "f": "Shows only what's due today. ✓ Prayed (or swipe right) ticks it off until its next day; Later (or swipe left) moves it to the end. Urgent topics come back each session — a new one starts after 30 minutes away.", "sec": "pray"}, "freq": {"s": "How often this topic comes up. Rotation lets the topics in a category take turns, a few each day.", "f": "How often this topic comes up. “Every session” is for urgent needs. Rotation lets the topics in a category take turns, a few each day — no need to pick days.", "sec": "freq"}, "options": {"f": "Pause until a date, stop after a date for temporary needs, or 📌 keep its days when you balance the week.", "sec": "options"}, "updates": {"f": "Dated notes like “surgery went well”. The latest shows on the card, and all of them stay with the prayer when it’s answered.", "sec": "updates"}, "lists": {"s": "View by category, day or how often. On a category heading, ＋ adds a topic there and 🙏🏻 prays through it now.", "f": "View by category, day or how often. On a category heading, ＋ adds a topic there and 🙏🏻 prays through it now. ☑ Select edits many at once; ↕ Reorder lets you drag ⠿ to set the order.", "sec": "lists"}, "week": {"s": "How many topics come up on each of the next 7 days.", "f": "How many topics come up on each of the next 7 days. ⚖ Balance my week evens out your weekday topics with as few moves as possible.", "sec": "balance"}, "answered": {"s": "Open a topic and tap ✨ Mark as answered. It’s kept here with the date and your note, and you’ll be reminded on its anniversaries.", "f": "Open a topic and tap ✨ Mark as answered. It’s kept here with the date, your note and its updates. On anniversaries (1 week, 1, 3, 6 months, each year) a card on the Pray screen reminds you.", "sec": "answered"}, "backup": {"s": "Your prayers live only on this phone. Export now and then and save the file to Google Drive. Import → Merge adds; Replace swaps everything.", "f": "Your prayers live only in this browser on this phone. Export now and then and save the file to Drive. Import → Merge adds new topics and updates newer ones; Replace swaps everything for the backup.", "sec": "backup"}, "interface": {"s": "Simple shows just the essentials. Full shows every feature. Nothing is lost when you switch.", "f": "Simple shows just the essentials. Full shows every feature. Nothing is lost when you switch.", "sec": "display"}, "trash": {"s": "Deleted topics wait here for 30 days so you can restore them.", "f": "Deleted topics wait here for 30 days so you can restore them. Use “Empty now” to remove them for good.", "sec": "deleted"}};
-const HELP_S=[{"id": "pray", "t": "🙏 Praying", "s": "<p>Open the app and you’ll see only what’s due today.</p><ul><li><b>✓ Prayed</b> ticks a topic off until its next day.</li><li><b>Later</b> moves it to the end.</li><li>Missed days never pile up.</li><li>Urgent topics come back every time you pray.</li></ul><p>All done? Tap <b>🙏 Pray for 10 more</b> if you’d like to keep going.</p>", "f": "<p>The Pray screen shows only what’s due today, urgent topics first, then by category and your own order.</p><ul><li><b>✓ Prayed</b> or swipe right: done until its next day. Undo appears for a few seconds.</li><li><b>Later</b> or swipe left: moves it to the end of today’s list.</li><li><b>✎</b> edits the topic and returns you to the same card; <b>📝</b> adds an update.</li><li>Missed days never pile up — only today counts.</li><li><b>Sessions:</b> urgent (“every session”) topics come back each time you start praying. A new session begins when you open the app after 30 minutes away, or from Settings.</li><li><b>Checklist</b> shows everything as a list with tick circles instead of one card at a time.</li></ul><p>When you finish you’ll see a short summary and a verse from what you prayed — a word to carry with you.</p>"}, {"id": "focus", "t": "⛶ Focus mode", "s": null, "f": "<p>Tap <b>⛶ Focus</b> on the Pray screen for a full-screen, distraction-free view with large text. Your screen stays on while you pray. Use <b>A− / A+</b> to change the text size and <b>✕</b> to leave.</p>"}, {"id": "add", "t": "➕ Adding & pasting", "s": "<p>Tap <b>+ Add</b>, give it a title, optional notes, a category and how often.</p><p>Got a request on WhatsApp? Copy the message, then tap <b>📋 Paste</b> (or hold the <b>+</b> button). The title and notes fill in for you.</p><p>Tap <b>✎</b> on a card to edit it later.</p>", "f": "<p>Tap <b>+ Add</b> (or <b>＋</b> on a category heading to add straight into that category).</p><ul><li><b>📋 Paste</b> — or press and hold any <b>+</b> button — turns copied text into a new prayer: first line as the title, the full message as notes. WhatsApp’s “[date] Name:” bits are removed.</li><li>Verses written as “…” with a 📖 reference on the next line show as a soft verse box on the card.</li><li><b>⧉ Duplicate</b> in the edit screen copies a topic as a starting point.</li></ul>"}, {"id": "freq", "t": "🗓️ How often", "s": "<ul><li><b>Every session (urgent)</b> — every time you pray, until it’s answered.</li><li><b>Daily</b> — once a day.</li><li><b>A few each day (rotation)</b> — topics in a category take turns.</li><li><b>Specific days of week</b> — only on the days you pick.</li><li><b>Monthly</b> — on one date each month.</li><li><b>Every few days</b> — every 2, 3… days.</li></ul>", "f": "<ul><li><b>Every session (urgent)</b> — shows every time you pray, even if prayed earlier today.</li><li><b>Daily</b> — once a day; once prayed it waits until tomorrow.</li><li><b>A few each day (rotation)</b> — see Rotation below.</li><li><b>Specific days of week</b> — only on the days you pick.</li><li><b>Monthly</b> — on a chosen date (the last day for short months).</li><li><b>Every few days</b> — every N days from a start date.</li></ul>"}, {"id": "rotation", "t": "🔄 Rotation", "s": null, "f": "<p>For long lists. Set topics in a category to <b>A few each day (rotation)</b> and choose how many a day. Each day the app picks the ones you haven’t prayed for longest; today’s picks stay fixed all day. The number a day is shared by the whole category.</p><p>Quick way: Prayers → ☑ Select → All on a category → Schedule → Rotation.</p>"}, {"id": "lists", "t": "📋 Your lists", "s": "<p>In the <b>Prayers</b> tab, view your topics by <b>Category</b>, <b>Day</b> or <b>Frequency</b>, or search.</p><p>On a category heading, <b>＋</b> adds a topic there and <b>🙏🏻</b> lets you pray through that whole category now.</p>", "f": "<p>In the <b>Prayers</b> tab, view topics by <b>Category</b>, <b>Day</b> (with a count for each of the next 7 days) or <b>Frequency</b>, or search titles and notes.</p><p>On a category heading: <b>＋</b> adds a topic there; <b>🙏🏻</b> starts an extra prayer list for that category (see below).</p>"}, {"id": "extra", "t": "🙏🏻 Extra prayer", "s": null, "f": "<p><b>🙏 Pray for 10 more</b> (when today’s list is done) picks 10 other topics at random, ones you haven’t prayed today first. <b>🙏🏻</b> on a category prays through that category.</p><p>These lists are temporary — they don’t change your schedule and disappear when you tap ✕ End or start a new session. Each Prayed still counts.</p>"}, {"id": "balance", "t": "⚖ Balance my week", "s": null, "f": "<p>Prayers → Day → <b>⚖ Balance my week</b> spreads your weekday topics more evenly with as few moves as possible. You see before/after and the list of moves first; tap 📌 on any topic to keep it on its day (e.g. pastors on Sunday). Undo is offered after applying. Daily, urgent, rotation and pinned topics never move.</p>"}, {"id": "select", "t": "☑ Select & bulk edit", "s": null, "f": "<p>Prayers → <b>☑ Select</b>, tick topics (or <b>All</b> on a category), then change their <b>Category</b> or <b>Schedule</b>, <b>Pause</b> them, or <b>Delete</b> them together.</p>"}, {"id": "reorder", "t": "↕ Reorder", "s": null, "f": "<p>Prayers → Category → <b>↕ Reorder</b>, then hold the <b>⠿</b> handle and drag. The Pray screen follows your order. Tap ✓ Done when finished.</p>"}, {"id": "updates", "t": "📝 Updates", "s": null, "f": "<p>Add dated notes to a topic as things change — from 📝 on the card or in the edit screen. The latest shows on the card; all of them are kept as the prayer’s journey when it’s answered.</p>"}, {"id": "options", "t": "⏸ Pause, stop after & pin", "s": null, "f": "<p>In Edit → More options: <b>Pause until</b> hides a topic until a date; <b>Stop after</b> ends a temporary need on a date; <b>📌 Keep its days</b> stops Balance my week from moving it. Select can pause many at once.</p>"}, {"id": "answered", "t": "✨ Answered prayers", "s": "<p>Open a topic and tap <b>✨ Mark as answered</b>. It moves to the Answered tab with the date and your note. On anniversaries the app reminds you of what God has done.</p>", "f": "<p>Open a topic and tap <b>✨ Mark as answered</b>; add the date and how it was answered. The Answered tab keeps it with its notes and updates, and you can move it back if needed.</p><p><b>Remembrance:</b> 1 week, 1, 3 and 6 months, and each year after an answer, a card on the Pray screen reminds you. On Sundays it may recall an older answer. ✕ hides it for the day.</p>"}, {"id": "milestones", "t": "🌱 Milestones", "s": null, "f": "<p>Now and then the Prayed message becomes a small encouragement — like “🔥 7 days in a row” or “🌱 25 times praying for Kiran”. The summary at the end of a session shows your streak.</p>"}, {"id": "backup", "t": "💾 Keeping a backup", "s": "<p>Your prayers live only on this phone. Go to <b>Settings → Export</b> now and then and save the file to Google Drive.</p><p>To restore or move phones: <b>Import</b> → <b>Merge</b> (adds) or <b>Replace</b> (swaps everything).</p>", "f": "<p>Your prayers live only in this browser on this phone — clearing Chrome’s data or changing phones loses them unless you have a backup. A reminder appears if you haven’t exported in 2 weeks.</p><ul><li><b>Export</b> saves a .json file (share it to Drive or WhatsApp yourself).</li><li><b>Import → Merge</b> adds new topics and updates ones that are newer in the file; your daily totals keep the higher numbers.</li><li><b>Import → Replace</b> swaps everything for the backup.</li></ul>"}, {"id": "deleted", "t": "🗑 Recently deleted", "s": "<p>Deleted topics wait in <b>Settings → Recently deleted</b> for 30 days, so you can restore them.</p>", "f": "<p>Deleting moves a topic to <b>Settings → Recently deleted</b> for 30 days (Undo is offered straight away). Restore it from there, delete it forever, or Empty now.</p>"}, {"id": "install", "t": "📱 Installing on your phone", "s": "<p>In Chrome tap <b>⋮ → Add to Home screen → Install</b>. It then opens like an app and works without internet. Hold the icon for quick shortcuts.</p>", "f": "<p>In Chrome tap <b>⋮ → Add to Home screen → Install</b>. It then opens like an app and works offline.</p><ul><li><b>Hold the app icon</b> for shortcuts: Pray in Focus, Paste as prayer, Add prayer, Pray for 10 more.</li><li><b>Share in:</b> from apps that offer Share for text (Messages, Gmail, Chrome), choose My Prayers to create a topic.</li></ul>"}, {"id": "display", "t": "🎨 Text size, theme & interface", "s": "<p>In Settings you can switch between <b>Simple</b> and <b>Full</b>, choose light or dark, and change the text size.</p>", "f": "<p>In Settings: <b>Interface</b> Simple/Full (nothing is lost when switching), <b>Text size</b> (also A−/A+ in Focus), and <b>Appearance</b> Auto/Light/Dark.</p>"}, {"id": "tips", "t": "💡 Tips", "s": null, "f": "<ul><li>Make an <b>ACTS opening prayer</b> an urgent topic so every session starts with adoration, confession and thanksgiving.</li><li>Put a promise verse in each topic’s notes as “…” with 📖 and the reference on the next line.</li><li>Use rotation for big groups (church families, students) and specific days for people you want on fixed days.</li></ul>"}];
+const HELP_B={"session": {"s": "Shows only what's due today. ✓ Prayed ticks it off until its next day; Later moves it to the end. Urgent topics come back every time you pray.", "f": "Shows only what's due today. ✓ Prayed (or swipe right) ticks it off until its next day; Later (or swipe left) moves it to the end. Urgent topics come back each session — a new one starts after 30 minutes away.", "sec": "pray"}, "freq": {"s": "How often this topic comes up. Rotation lets the topics in a category take turns, a few each day.", "f": "How often this topic comes up. “Every session” is for urgent needs. Rotation lets the topics in a category take turns, a few each day — no need to pick days.", "sec": "freq"}, "options": {"f": "Pause until a date, stop after a date for temporary needs, or 📌 keep its days when you balance the week.", "sec": "options"}, "updates": {"f": "Dated notes like “surgery went well”. The latest shows on the card, and all of them stay with the prayer when it’s answered.", "sec": "updates"}, "lists": {"s": "View by category, day or how often. On a category heading, ＋ adds a topic there and 🙏🏻 prays through it now.", "f": "View by category, day or how often. On a category heading, ＋ adds a topic there and 🙏🏻 prays through it now. ☑ Select edits many at once; ↕ Reorder lets you drag ⠿ to set the order.", "sec": "lists"}, "week": {"s": "How many topics come up on each of the next 7 days.", "f": "How many topics come up on each of the next 7 days. ⚖ Balance my week evens out your weekday topics with as few moves as possible.", "sec": "balance"}, "answered": {"s": "Open a topic and tap ✨ Mark as answered. It’s kept here with the date and your note, and you’ll be reminded on its anniversaries.", "f": "Open a topic and tap ✨ Mark as answered. It’s kept here with the date, your note and its updates. On anniversaries (1 week, 1, 3, 6 months, each year) a card on the Pray screen reminds you.", "sec": "answered"}, "backup": {"s": "Your prayers live only on this phone. Export now and then and save the file to Google Drive. Import → Merge adds; Replace swaps everything.", "f": "Your prayers live only in this browser on this phone. Export now and then and save the file to Drive. Import → Merge adds new topics and updates newer ones; Replace swaps everything for the backup.", "sec": "backup"}, "interface": {"s": "Simple shows just the essentials. Full shows every feature. Nothing is lost when you switch.", "f": "Simple shows just the essentials. Full shows every feature. Nothing is lost when you switch.", "sec": "display"}, "sync": {"s": "Saves your prayers to a private app folder in your Google Drive and keeps them the same on every device you sign in on.", "f": "Saves your prayers to a private app folder in your Google Drive (the app can’t see your other files). Changes upload a few seconds after you make them and download when you open the app. Google asks you to sign in again now and then — one tap.", "sec": "sync"}, "trash": {"s": "Deleted topics wait here for 30 days so you can restore them.", "f": "Deleted topics wait here for 30 days so you can restore them. Use “Empty now” to remove them for good.", "sec": "deleted"}};
+const HELP_S=[{"id": "pray", "t": "🙏 Praying", "s": "<p>Open the app and you’ll see only what’s due today.</p><ul><li><b>✓ Prayed</b> ticks a topic off until its next day.</li><li><b>Later</b> moves it to the end.</li><li>Missed days never pile up.</li><li>Urgent topics come back every time you pray.</li></ul><p>All done? Tap <b>🙏 Pray for 10 more</b> if you’d like to keep going.</p>", "f": "<p>The Pray screen shows only what’s due today, urgent topics first, then by category and your own order.</p><ul><li><b>✓ Prayed</b> or swipe right: done until its next day. Undo appears for a few seconds.</li><li><b>Later</b> or swipe left: moves it to the end of today’s list.</li><li><b>✎</b> edits the topic and returns you to the same card; <b>📝</b> adds an update.</li><li>Missed days never pile up — only today counts.</li><li><b>Sessions:</b> urgent (“every session”) topics come back each time you start praying. A new session begins when you open the app after 30 minutes away, or from Settings.</li><li><b>Checklist</b> shows everything as a list with tick circles instead of one card at a time.</li></ul><p>When you finish you’ll see a short summary and a verse from what you prayed — a word to carry with you.</p>"}, {"id": "focus", "t": "⛶ Focus mode", "s": null, "f": "<p>Tap <b>⛶ Focus</b> on the Pray screen for a full-screen, distraction-free view with large text. Your screen stays on while you pray. Use <b>A− / A+</b> to change the text size and <b>✕</b> to leave.</p>"}, {"id": "add", "t": "➕ Adding & pasting", "s": "<p>Tap <b>+ Add</b>, give it a title, optional notes, a category and how often.</p><p>Got a request on WhatsApp? Copy the message, then press and hold the <b>+</b> button. The title and notes fill in for you.</p><p>Tap <b>✎</b> on a card to edit it later.</p>", "f": "<p>Tap <b>+ Add</b> (or <b>＋</b> on a category heading to add straight into that category).</p><ul><li><b>Press and hold any + button</b> (or use <b>Paste as prayer</b> from the app icon) to turn copied text into a new prayer: first line as the title, the full message as notes. WhatsApp’s “[date] Name:” bits are removed.</li><li>Verses written as “…” with a 📖 reference on the next line show as a soft verse box on the card.</li><li><b>⧉ Duplicate</b> in the edit screen copies a topic as a starting point.</li></ul>"}, {"id": "freq", "t": "🗓️ How often", "s": "<ul><li><b>Every session (urgent)</b> — every time you pray, until it’s answered.</li><li><b>Daily</b> — once a day.</li><li><b>A few each day (rotation)</b> — topics in a category take turns.</li><li><b>Specific days of week</b> — only on the days you pick.</li><li><b>Monthly</b> — on one date each month.</li><li><b>Every few days</b> — every 2, 3… days.</li></ul>", "f": "<ul><li><b>Every session (urgent)</b> — shows every time you pray, even if prayed earlier today.</li><li><b>Daily</b> — once a day; once prayed it waits until tomorrow.</li><li><b>A few each day (rotation)</b> — see Rotation below.</li><li><b>Specific days of week</b> — only on the days you pick.</li><li><b>Monthly</b> — on a chosen date (the last day for short months).</li><li><b>Every few days</b> — every N days from a start date.</li></ul>"}, {"id": "rotation", "t": "🔄 Rotation", "s": null, "f": "<p>For long lists. Set topics in a category to <b>A few each day (rotation)</b> and choose how many a day. Each day the app picks the ones you haven’t prayed for longest; today’s picks stay fixed all day. The number a day is shared by the whole category.</p><p>Quick way: Prayers → ☑ Select → All on a category → Schedule → Rotation.</p>"}, {"id": "lists", "t": "📋 Your lists", "s": "<p>In the <b>Prayers</b> tab, view your topics by <b>Category</b>, <b>Day</b> or <b>Frequency</b>, or search.</p><p>On a category heading, <b>＋</b> adds a topic there and <b>🙏🏻</b> lets you pray through that whole category now.</p>", "f": "<p>In the <b>Prayers</b> tab, view topics by <b>Category</b>, <b>Day</b> (with a count for each of the next 7 days) or <b>Frequency</b>, or search titles and notes.</p><p>On a category heading: <b>＋</b> adds a topic there; <b>🙏🏻</b> starts an extra prayer list for that category (see below).</p>"}, {"id": "extra", "t": "🙏🏻 Extra prayer", "s": null, "f": "<p><b>🙏 Pray for 10 more</b> (when today’s list is done) picks 10 other topics at random, ones you haven’t prayed today first. <b>🙏🏻</b> on a category prays through that category.</p><p>These lists are temporary — they don’t change your schedule and disappear when you tap ✕ End or start a new session. Each Prayed still counts.</p>"}, {"id": "balance", "t": "⚖ Balance my week", "s": null, "f": "<p>Prayers → Day → <b>⚖ Balance my week</b> spreads your weekday topics more evenly with as few moves as possible. You see before/after and the list of moves first; tap 📌 on any topic to keep it on its day (e.g. pastors on Sunday). Undo is offered after applying. Daily, urgent, rotation and pinned topics never move.</p>"}, {"id": "select", "t": "☑ Select & bulk edit", "s": null, "f": "<p>Prayers → <b>☑ Select</b>, tick topics (or <b>All</b> on a category), then change their <b>Category</b> or <b>Schedule</b>, <b>Pause</b> them, or <b>Delete</b> them together.</p>"}, {"id": "reorder", "t": "↕ Reorder", "s": null, "f": "<p>Prayers → Category → <b>↕ Reorder</b>, then hold the <b>⠿</b> handle and drag. The Pray screen follows your order. Tap ✓ Done when finished.</p>"}, {"id": "updates", "t": "📝 Updates", "s": null, "f": "<p>Add dated notes to a topic as things change — from 📝 on the card or in the edit screen. The latest shows on the card; all of them are kept as the prayer’s journey when it’s answered.</p>"}, {"id": "options", "t": "⏸ Pause, stop after & pin", "s": null, "f": "<p>In Edit → More options: <b>Pause until</b> hides a topic until a date; <b>Stop after</b> ends a temporary need on a date; <b>📌 Keep its days</b> stops Balance my week from moving it. Select can pause many at once.</p>"}, {"id": "answered", "t": "✨ Answered prayers", "s": "<p>Open a topic and tap <b>✨ Mark as answered</b>. It moves to the Answered tab with the date and your note. On anniversaries the app reminds you of what God has done.</p>", "f": "<p>Open a topic and tap <b>✨ Mark as answered</b>; add the date and how it was answered. The Answered tab keeps it with its notes and updates, and you can move it back if needed.</p><p><b>Remembrance:</b> 1 week, 1, 3 and 6 months, and each year after an answer, a card on the Pray screen reminds you. On Sundays it may recall an older answer. ✕ hides it for the day.</p>"}, {"id": "milestones", "t": "🌱 Milestones", "s": null, "f": "<p>Now and then the Prayed message becomes a small encouragement — like “🔥 7 days in a row” or “🌱 25 times praying for Kiran”. The summary at the end of a session shows your streak.</p>"}, {"id": "backup", "t": "💾 Keeping a backup", "s": "<p>Your prayers live only on this phone. Go to <b>Settings → Export</b> now and then and save the file to Google Drive.</p><p>To restore or move phones: <b>Import</b> → <b>Merge</b> (adds) or <b>Replace</b> (swaps everything).</p>", "f": "<p>Your prayers live only in this browser on this phone — clearing Chrome’s data or changing phones loses them unless you have a backup. A reminder appears if you haven’t exported in 2 weeks.</p><ul><li><b>Export</b> saves a .json file (share it to Drive or WhatsApp yourself).</li><li><b>Import → Merge</b> adds new topics and updates ones that are newer in the file; your daily totals keep the higher numbers.</li><li><b>Import → Replace</b> swaps everything for the backup.</li></ul>"}, {"id": "sync", "t": "☁️ Google Drive sync", "s": "<p>In <b>Settings → Google Drive sync</b>, sign in with Google once. Your prayers are then saved to your own Drive and come back on any phone where you sign in. Export still works as an extra backup.</p>", "f": "<p>In <b>Settings → Google Drive sync</b>, sign in with Google. Your prayers go to a private app folder in your own Drive — hidden from your Drive list, and the app can’t see your other files.</p><ul><li>Changes upload a few seconds after you make them; the latest copy downloads when you open the app.</li><li>If two phones change the same topic, the newer edit wins. Prayer counts, last-prayed dates and daily totals never go backwards, and deleted topics stay deleted.</li><li>Google’s sign-in lasts about an hour. When it has run out, a small <b>☁️ Tap to sync</b> bar appears — one tap signs you in again.</li><li><b>Turn off</b> stops syncing on this phone; your prayers stay here and the Drive copy is kept.</li><li>First time on a new phone: install the app, sign in, and your prayers arrive.</li></ul>"}, {"id": "deleted", "t": "🗑 Recently deleted", "s": "<p>Deleted topics wait in <b>Settings → Recently deleted</b> for 30 days, so you can restore them.</p>", "f": "<p>Deleting moves a topic to <b>Settings → Recently deleted</b> for 30 days (Undo is offered straight away). Restore it from there, delete it forever, or Empty now.</p>"}, {"id": "install", "t": "📱 Installing on your phone", "s": "<p>In Chrome tap <b>⋮ → Add to Home screen → Install</b>. It then opens like an app and works without internet. Hold the icon for quick shortcuts.</p>", "f": "<p>In Chrome tap <b>⋮ → Add to Home screen → Install</b>. It then opens like an app and works offline.</p><ul><li><b>Hold the app icon</b> for shortcuts: Pray in Focus, Paste as prayer, Add prayer, Pray for 10 more.</li><li><b>Share in:</b> from apps that offer Share for text (Messages, Gmail, Chrome), choose My Prayers to create a topic.</li></ul>"}, {"id": "display", "t": "🎨 Text size, theme & interface", "s": "<p>In Settings you can switch between <b>Simple</b> and <b>Full</b>, choose light or dark, and change the text size.</p>", "f": "<p>In Settings: <b>Interface</b> Simple/Full (nothing is lost when switching), <b>Text size</b> (also A−/A+ in Focus), and <b>Appearance</b> Auto/Light/Dark.</p>"}, {"id": "tips", "t": "💡 Tips", "s": null, "f": "<ul><li>Make an <b>ACTS opening prayer</b> an urgent topic so every session starts with adoration, confession and thanksgiving.</li><li>Put a promise verse in each topic’s notes as “…” with 📖 and the reference on the next line.</li><li>Use rotation for big groups (church families, students) and specific days for people you want on fixed days.</li></ul>"}];
 function ihelp(k){const b=HELP_B[k]; if(!b) return ''; if(isSimple()&&!b.s) return ''; return `<button type="button" class="ihelp" data-help="${k}" aria-label="Help">?</button>`;}
 function closeBubble(){document.querySelectorAll('.hbubble').forEach(e=>e.remove());}
 function showBubble(btn){
@@ -568,7 +575,7 @@ function pasteSheet(){
 /* long-press on a + button = paste */
 function longPress(btn,onLong){
   let tm=null, fired=false;
-  btn.addEventListener('pointerdown',()=>{fired=false; tm=setTimeout(()=>{fired=true; try{navigator.vibrate&&navigator.vibrate(15);}catch(e){} onLong();},550);});
+  btn.addEventListener('pointerdown',()=>{fired=false; tm=setTimeout(()=>{fired=true; onLong();},550);});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>clearTimeout(tm)));
   btn.addEventListener('contextmenu',e=>e.preventDefault());
   btn.addEventListener('click',e=>{if(fired){e.preventDefault();e.stopImmediatePropagation();fired=false;}},true);
@@ -593,6 +600,7 @@ function backupBanner(){
   const t=ymd();
   if(S.backupSnooze===t) return '';
   if(S.lastExport && daysBetween(S.lastExport.slice(0,10),t)<14) return '';
+  if(S.sync&&S.sync.on&&S.sync.lastSync&&Date.now()-S.sync.lastSync<14*864e5) return '';
   const msg=S.lastExport?'Last backup was '+ago(S.lastExport.slice(0,10))+'.':'You haven’t backed up your prayers yet.';
   return `<div class="banner"><div class="grow" style="flex:1"><b>Backup</b> · ${esc(msg)}</div>
     <button class="linkbtn" data-act="export">Export</button><button class="linkbtn" data-act="snooze" aria-label="Dismiss">✕</button></div>`;
@@ -676,7 +684,7 @@ function renderPray(app){
   `<header class="top"><div class="eyebrow">${esc(dateStr)}</div><h1>Today’s Prayers</h1>
     <p class="sub">${total?`${q.length} to pray · ${done.length} prayed`:'Nothing scheduled right now'} ${S.prayers.length?ihelp('session'):''}</p>
     ${total?`<div class="progress"><i style="width:${pct}%"></i></div>`:''}</header>`;
-  if(!extra) h+=backupBanner()+(S.prayers.length?memoryHTML():'');
+  if(!extra) h+=syncBanner()+backupBanner()+(S.prayers.length?memoryHTML():'');
 
   if(!S.prayers.length){
     h+=`<div class="card empty"><div class="big">🕯️</div><h2>Welcome</h2>
@@ -684,7 +692,7 @@ function renderPray(app){
       <button class="btn primary block" data-act="add" style="margin-top:10px">+ Add your first prayer</button>
       <button class="btn block" data-act="import" style="margin-top:10px">Import a backup</button></div>`;
   } else {
-    h+=`<div class="toolbar"><span class="sp"></span>${extra?'<button class="btn" data-act="endextra">✕ End</button>':'<button class="btn" data-act="paste" aria-label="Paste a prayer request">📋 Paste</button><button class="btn" data-act="add">+ Add</button>'}${q.length?'<button class="btn ghost" data-act="focus">⛶ Focus</button>':''}</div>`;
+    h+=`<div class="toolbar"><span class="sp"></span>${extra?'<button class="btn" data-act="endextra">✕ End</button>':'<button class="btn" data-act="add">+ Add</button>'}${q.length?'<button class="btn ghost" data-act="focus">⛶ Focus</button>':''}</div>`;
     if(!q.length){
       if(extra){
         h+=`<div class="card empty"><div class="big">🙏</div><h2>Amen</h2>${summaryHTML()}${amenHTML()}
@@ -742,7 +750,7 @@ function bindPray(app,cur){
   app.querySelectorAll('[data-act=add]').forEach(b=>longPress(b,pasteAsPrayer));
   const am=app.querySelector('.amenmark');
   if(am){ const h=extra||S.session; if(h&&!h.amenShown){ h.amenShown=true; if(!extra) save();
-    const c=am.closest('.card'); if(c) c.classList.add('amen'); try{navigator.vibrate&&navigator.vibrate([25,70,25]);}catch(e){} } }
+    const c=am.closest('.card'); if(c) c.classList.add('amen'); } }
   app.querySelectorAll('[data-mem]').forEach(c=>c.onclick=e=>{
     if(e.target.closest('[data-memclose]')){S.memDismiss=ymd();save();render();return;}
     const p=S.prayers.find(x=>x.id===c.dataset.mem); if(p) answeredSheet(p);});
@@ -926,7 +934,7 @@ function startDrag(e){
     done=true; cancelAnimationFrame(raf);
     grip.removeEventListener('pointermove',move); grip.removeEventListener('pointerup',up); grip.removeEventListener('pointercancel',up);
     item.classList.remove('dragging'); item.style.transform='';
-    [...list.querySelectorAll('.ritem')].forEach((el,i)=>{const p=S.prayers.find(x=>x.id===el.dataset.rid); if(p) p.order=i;});
+    [...list.querySelectorAll('.ritem')].forEach((el,i)=>{const p=S.prayers.find(x=>x.id===el.dataset.rid); if(p&&p.order!==i){p.order=i;p.updatedAt=Date.now();}});
     save(); render();
   };
   grip.addEventListener('pointermove',move); grip.addEventListener('pointerup',up); grip.addEventListener('pointercancel',up);
@@ -938,7 +946,7 @@ function moveOrder(id,dir){
   const grp=S.prayers.filter(x=>isActive(x)&&catKey(x)===key).sort(ordCmp);
   grp.forEach((x,i)=>x.order=i);
   const i=grp.indexOf(p), j=i+dir; if(j<0||j>=grp.length) return;
-  grp[i].order=j; grp[j].order=i; save(); render();
+  grp[i].order=j; grp[j].order=i; grp[i].updatedAt=grp[j].updatedAt=Date.now(); save(); render();
 }
 function bulkDone(msg){selectMode=false; sel.clear(); save(); closeSheet(); render(); toast(msg);}
 function bulkAction(kind){
@@ -1010,6 +1018,7 @@ function answeredSheet(p){
 
 /* ---------- SETTINGS ---------- */
 function renderSettings(app){
+  if(clientId()) loadGIS().catch(()=>{});
   const t=ymd(); const active=S.prayers.filter(isActive);
   let h=`<header class="top"><div class="eyebrow">Settings</div><h1>Manage</h1></header>
   <div class="card"><span class="label">Interface ${ihelp('interface')}</span>
@@ -1034,6 +1043,8 @@ function renderSettings(app){
     <p class="small muted" style="margin:0 0 10px">Your prayers are stored only in this browser on this device. Export regularly so you never lose them, and use Import to move them to another phone.<br>
     Last export: <b>${S.lastExport?esc(fmtDate(S.lastExport.slice(0,10))):'never'}</b></p>
     <div class="row"><button class="btn primary grow" data-act="export">⬇ Export</button><button class="btn grow" data-act="import">⬆ Import</button></div></div>
+
+  ${syncCardHTML()}
 
   <div class="card" style="margin-top:12px"><span class="label">Recently deleted ${ihelp('trash')}</span>
     <p class="small muted" style="margin:0 0 ${(S.trash||[]).length?10:0}px">${(S.trash||[]).length?(S.trash.length+' prayer'+(S.trash.length>1?'s':'')+' — restore within 30 days.'):'Deleted prayers wait here for 30 days, so you can restore them.'}</p>
@@ -1071,6 +1082,11 @@ function bindCommon(root){
       else if(a==='trash') trashSheet();
       else if(a==='paste') pasteAsPrayer();
       else if(a==='help') helpSheet();
+      else if(a==='signin') signIn();
+      else if(a==='syncnow') syncNow(true);
+      else if(a==='syncoff'){ if(confirm('Turn off Google Drive sync on this device?\n\nYour prayers stay on this phone, and the copy in Drive is kept.')) syncOff(); }
+      else if(a==='savecid'){ const v=(document.getElementById('gCid').value||'').trim(); if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('That doesn’t look like a Client ID');return;} S.prefs.gClientId=v; rawSave(); loadGIS().catch(()=>{}); render(); toast('Saved — now tap Sign in with Google'); }
+      else if(a==='clearcid'){ if(confirm('Remove the saved Client ID?')){ S.prefs.gClientId=''; rawSave(); render(); } }
       else if(a==='balance') balanceSheet(false);
       else if(a==='tsup'){stepTS(1); if(tab==='settings') render();}
       else if(a==='tsdown'){stepTS(-1); if(tab==='settings') render();}
@@ -1134,15 +1150,144 @@ function newFreq(src){
   return f;
 }
 
+/* ---------- Google Drive sync ---------- */
+const GDRIVE_CLIENT_ID='';            // can be filled in here, or pasted in Settings
+const DRIVE_FILE='myprayers-sync.json', TOKKEY='myPrayers.gtok', DSCOPE='https://www.googleapis.com/auth/drive.appdata';
+function clientId(){return (GDRIVE_CLIENT_ID||S.prefs.gClientId||'').trim();}
+function getToken(){try{const o=JSON.parse(localStorage.getItem(TOKKEY)||'null'); if(o&&o.exp>Date.now()+60000) return o.t;}catch(e){} return null;}
+function setToken(t,sec){try{localStorage.setItem(TOKKEY,JSON.stringify({t,exp:Date.now()+(+sec||3600)*1000}));}catch(e){}}
+function clearToken(){try{localStorage.removeItem(TOKKEY);}catch(e){}}
+let gisP=null, tokenClient=null;
+function loadGIS(){
+  if(window.google&&google.accounts&&google.accounts.oauth2) return Promise.resolve();
+  if(gisP) return gisP;
+  gisP=new Promise((res,rej)=>{const sc=document.createElement('script'); sc.src='https://accounts.google.com/gsi/client'; sc.async=true;
+    sc.onload=()=>res(); sc.onerror=()=>{gisP=null;rej(new Error('load'));}; document.head.appendChild(sc);});
+  return gisP;
+}
+function signIn(){
+  const cid=clientId(); if(!cid){toast('Add your Client ID first');return;}
+  if(!(window.google&&google.accounts&&google.accounts.oauth2)){
+    loadGIS().then(()=>toast('Ready — tap Sign in again')).catch(()=>toast('Couldn’t reach Google — are you online?')); return;
+  }
+  if(!tokenClient||tokenClient._cid!==cid){
+    tokenClient=google.accounts.oauth2.initTokenClient({client_id:cid,scope:DSCOPE,callback:()=>{}}); tokenClient._cid=cid;
+  }
+  tokenClient.callback=resp=>{
+    if(!resp||resp.error){toast('Sign-in didn’t complete');return;}
+    setToken(resp.access_token,resp.expires_in); S.sync.on=true; S.sync.everSigned=true; S.sync.err=null; rawSave(); syncNow(true);
+  };
+  tokenClient.error_callback=err=>{toast(err&&err.type==='popup_closed'?'Sign-in window closed':'Sign-in failed — check the Client ID and test users');};
+  tokenClient.requestAccessToken({prompt:S.sync.everSigned?'':'consent'});
+}
+function syncOff(){
+  const t=getToken(); try{ if(t&&window.google&&google.accounts&&google.accounts.oauth2) google.accounts.oauth2.revoke(t,()=>{}); }catch(e){}
+  clearToken(); S.sync={on:false}; rawSave(); render(); toast('Sync turned off — your Drive copy is kept');
+}
+async function gfetch(url,opts={}){
+  const tok=getToken(); if(!tok) throw new Error('auth');
+  opts.headers=Object.assign({Authorization:'Bearer '+tok},opts.headers||{});
+  const r=await fetch(url,opts);
+  if(r.status===401){clearToken(); throw new Error('auth');}
+  if(!r.ok) throw new Error('http '+r.status);
+  return r;
+}
+async function driveFind(){
+  const r=await gfetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id,modifiedTime)&q='+encodeURIComponent("name='"+DRIVE_FILE+"'"));
+  const j=await r.json(); return (j.files&&j.files[0])?j.files[0].id:null;
+}
+async function driveUpload(id,data){
+  const body=JSON.stringify(data);
+  if(id){ await gfetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body}); return id; }
+  const b='mp'+Date.now(), meta=JSON.stringify({name:DRIVE_FILE,parents:['appDataFolder'],mimeType:'application/json'});
+  const mp='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--';
+  const r=await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp});
+  return (await r.json()).id;
+}
+function syncPayload(){return {app:'MyPrayers',version:1,syncedAt:Date.now(),categories:S.categories,prayers:S.prayers,days:S.days,deletedIds:S.deletedIds,rotNone:S.rotNone};}
+const maxStr=(a,b)=>((a||'')>(b||'')?a:b)||null;
+function mergeData(r){
+  // a fresh, empty phone takes the categories from Drive instead of keeping its defaults
+  if(!S.prayers.length&&!(S.sync&&S.sync.lastSync)&&(r.categories||[]).length) S.categories=[];
+  const del=Object.assign({},r.deletedIds||{});
+  Object.entries(S.deletedIds||{}).forEach(([k,v])=>{del[k]=Math.max(del[k]||0,v);}); S.deletedIds=del;
+  // categories: by id; a same-named local one adopts the remote id (e.g. a fresh phone's default "Family")
+  (r.categories||[]).forEach(rc=>{
+    if(del['cat:'+rc.id]) return;
+    let lc=S.categories.find(c=>c.id===rc.id);
+    if(!lc){ const same=S.categories.find(c=>c.name.toLowerCase()===String(rc.name).toLowerCase()&&!(r.categories||[]).some(x=>x.id===c.id));
+      if(same){ S.prayers.forEach(p=>{if(p.catId===same.id)p.catId=rc.id;}); same.id=rc.id; lc=same; } }
+    if(!lc) S.categories.push(rc); else if((rc.updatedAt||0)>(lc.updatedAt||0)) Object.assign(lc,rc);
+  });
+  S.categories=S.categories.filter(c=>!del['cat:'+c.id]);
+  // prayers: newer edit wins for content; counts and last-prayed never go backwards
+  (r.prayers||[]).forEach(rp=>{
+    const t=del[rp.id]; if(t&&t>=(rp.updatedAt||0)) return;
+    const lp=S.prayers.find(p=>p.id===rp.id);
+    if(!lp){ if(!(S.trash||[]).some(x=>x.p.id===rp.id)) S.prayers.push(rp); return; }
+    const later=(rp.lastPrayed||'')>(lp.lastPrayed||'')?rp:lp;
+    const stats={count:Math.max(lp.count||0,rp.count||0),lastPrayedDate:maxStr(lp.lastPrayedDate,rp.lastPrayedDate),lastPrayed:maxStr(lp.lastPrayed,rp.lastPrayed),prevPrayedDate:later.prevPrayedDate||null};
+    if((rp.updatedAt||0)>(lp.updatedAt||0)){ Object.keys(lp).forEach(k=>{if(!(k in rp)) delete lp[k];}); Object.assign(lp,rp); }
+    Object.assign(lp,stats);
+  });
+  S.prayers=S.prayers.filter(p=>{const t=del[p.id]; return !(t&&t>=(p.updatedAt||0));});
+  Object.entries(r.days||{}).forEach(([k,v])=>{S.days[k]=Math.max(S.days[k]||0,+v||0);});
+  if(r.rotNone&&!S.rotNone) S.rotNone=r.rotNone;
+}
+async function syncNow(manual){
+  if(syncing||!S.sync||!S.sync.on) return;
+  if(!getToken()){ if(manual) signIn(); else { S.sync.err='signin'; rawSave(); } return; }
+  syncing=true; const before=JSON.stringify([S.categories,S.prayers]);
+  try{
+    let id=S.sync.fileId||await driveFind(), remote=null;
+    if(id){ try{ const r=await gfetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media'); remote=await r.json(); }
+      catch(e){ if(/http 404/.test(e.message)){ id=await driveFind(); if(id){const r=await gfetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media'); remote=await r.json();} } else throw e; } }
+    if(remote&&Array.isArray(remote.prayers)) mergeData(remote);
+    S.sync.fileId=await driveUpload(id,syncPayload());
+    S.sync.lastSync=Date.now(); S.sync.dirty=false; S.sync.err=null; rawSave();
+    if(manual) toast('☁️ Synced with Google Drive');
+  }catch(e){
+    S.sync.err=e.message==='auth'?'signin':'error'; rawSave();
+    if(manual) toast(e.message==='auth'?'Please sign in again':'Sync didn’t work — check your connection');
+  }
+  syncing=false;
+  const changed=JSON.stringify([S.categories,S.prayers])!==before;
+  if(!$('#backdrop')&&!(document.activeElement&&document.activeElement.id==='search')&&(changed||tab==='settings')) render();
+}
+function agoMs(ms){if(!ms) return 'never'; const m=Math.round((Date.now()-ms)/60000); if(m<1) return 'just now'; if(m<60) return m+' min ago'; const h=Math.round(m/60); if(h<24) return h+' h ago'; return ago(ymd(new Date(ms)));}
+function syncBanner(){
+  if(!S.sync||!S.sync.on||getToken()) return '';
+  if(!S.sync.dirty&&S.sync.lastSync&&Date.now()-S.sync.lastSync<12*3600e3) return '';
+  return `<div class="banner" style="background:rgba(30,77,123,.08);border-color:rgba(30,77,123,.3)"><div style="flex:1">☁️ <b style="color:var(--link)">Sync</b> · Last synced ${esc(agoMs(S.sync.lastSync))}.</div>
+    <button class="linkbtn" data-act="syncnow">Tap to sync</button></div>`;
+}
+function syncCardHTML(){
+  const cid=clientId(), on=S.sync&&S.sync.on, tok=!!getToken();
+  let body='';
+  if(!cid){
+    body=`<p class="small muted" style="margin:0 0 10px">Keep your prayers safe in your own Google Drive and the same on every device. Needs a one-time setup — paste the Client ID from Google Cloud here.</p>
+      <div class="row"><input type="text" id="gCid" class="grow" placeholder="….apps.googleusercontent.com" autocomplete="off"><button class="btn primary" data-act="savecid">Save</button></div>`;
+  } else if(!on){
+    body=`<p class="small muted" style="margin:0 0 10px">Sign in once and your prayers are saved to a private app folder in your Google Drive. The app can’t see your other files.</p>
+      <button class="btn primary block" data-act="signin">Sign in with Google</button>
+      ${GDRIVE_CLIENT_ID?'':'<button class="linkbtn fo" data-act="clearcid" style="margin-top:6px">Change Client ID</button>'}`;
+  } else {
+    const st=S.sync.err==='error'?'⚠️ Last try didn’t work':(tok?'✅ On':'⏸ Signed out — tap Sync now');
+    body=`<p class="small" style="margin:0 0 4px"><b>${st}</b></p><p class="small muted" style="margin:0 0 10px">Last synced ${esc(agoMs(S.sync.lastSync))}${S.sync.dirty?' · changes waiting':''}</p>
+      <div class="row"><button class="btn primary grow" data-act="syncnow">↻ Sync now</button><button class="btn grow" data-act="syncoff">Turn off</button></div>`;
+  }
+  return `<div class="card" style="margin-top:12px"><span class="label">☁️ Google Drive sync ${ihelp('sync')}</span>${body}</div>`;
+}
+
 /* ---------- recently deleted ---------- */
 function trashPrayers(list){
   const at=Date.now(); S.trash=S.trash||[];
-  list.forEach(p=>{S.prayers=S.prayers.filter(x=>x!==p); S.trash.unshift({p,at});});
+  list.forEach(p=>{S.prayers=S.prayers.filter(x=>x!==p); S.trash.unshift({p,at}); S.deletedIds[p.id]=at;});
   save(); render();
   toast(list.length>1?list.length+' prayers moved to Recently deleted':'Moved to Recently deleted',()=>restoreFromTrash(list.map(p=>p.id)));
 }
 function restoreFromTrash(ids){
-  S.trash=(S.trash||[]).filter(x=>{ if(ids.includes(x.p.id)){ if(!S.prayers.some(y=>y.id===x.p.id)) S.prayers.push(x.p); return false;} return true; });
+  S.trash=(S.trash||[]).filter(x=>{ if(ids.includes(x.p.id)){ if(!S.prayers.some(y=>y.id===x.p.id)){ x.p.updatedAt=Date.now(); S.prayers.push(x.p);} delete S.deletedIds[x.p.id]; return false;} return true; });
   save(); render();
 }
 function trashSheet(){
@@ -1217,7 +1362,7 @@ function balanceSheet(openList){
         <button class="iconbtn" data-pin="${m.p.id}" aria-label="Keep its days">📌</button></div>`).join('')}</details>
     <button class="btn primary block" id="bApply" style="margin-top:14px">Apply</button>
     <button class="btn block" id="bCancel" style="margin-top:10px">Cancel</button>`);
-  el.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>{const p=S.prayers.find(x=>x.id===b.dataset.pin); p.pinDays=true; save(); toast('📌 Kept on '+daysLabel(p.freq.days)); balanceSheet(true);});
+  el.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>{const p=S.prayers.find(x=>x.id===b.dataset.pin); p.pinDays=true; p.updatedAt=Date.now(); save(); toast('📌 Kept on '+daysLabel(p.freq.days)); balanceSheet(true);});
   el.querySelector('#bCancel').onclick=closeSheet;
   el.querySelector('#bApply').onclick=()=>{
     const old=pl.moves.map(m=>[m.p,m.from]);
@@ -1360,7 +1505,7 @@ function editCategory(c){
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{color=b.dataset.c;el.querySelectorAll('[data-c]').forEach(z=>z.classList.toggle('on',z===b));});
   el.querySelector('#cSave').onclick=()=>{
     const name=el.querySelector('#cName').value.trim(); if(!name){toast('Please enter a name');return;}
-    if(isNew) S.categories.push({id:uid(),name,color}); else {c.name=name;c.color=color;}
+    if(isNew) S.categories.push({id:uid(),name,color,updatedAt:Date.now()}); else {c.name=name;c.color=color;c.updatedAt=Date.now();}
     save();closeSheet();render();
   };
   if(!isNew){
@@ -1369,7 +1514,7 @@ function editCategory(c){
     el.querySelector('#cDown').onclick=()=>move(1);
     el.querySelector('#cDel').onclick=()=>{
       if(confirm('Delete category “'+c.name+'”?'+(n?`\n\nIts ${n} prayer(s) will be kept and moved to “Uncategorised”.`:''))){
-        S.prayers.forEach(p=>{if(p.catId===c.id)p.catId=null;}); S.categories=S.categories.filter(x=>x!==c); save();closeSheet();render();}
+        S.prayers.forEach(p=>{if(p.catId===c.id){p.catId=null;p.updatedAt=Date.now();}}); S.deletedIds['cat:'+c.id]=Date.now(); S.categories=S.categories.filter(x=>x!==c); save();closeSheet();render();}
     };
   }
 }
@@ -1440,9 +1585,10 @@ $('#importFile').onchange=e=>{
 let lastDay=ymd();
 function onReturn(){
   const changed=ensureSession(); if(changed) extra=null;
+  if(S.sync&&S.sync.on&&getToken()) syncNow(false);
   if(changed||ymd()!==lastDay){lastDay=ymd(); if(tab==='pray'&&!$('#backdrop')) render();}
 }
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ onReturn(); if(focusOn) lockOn(); } else touch(); });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ onReturn(); if(focusOn) lockOn(); } else { touch(); if(S.sync&&S.sync.on&&S.sync.dirty&&getToken()) syncNow(false); } });
 window.addEventListener('focus',onReturn);
 
 applyTheme();
@@ -1450,6 +1596,7 @@ applyTS();
 applyUI();
 ensureSession();
 render();
+if(S.sync&&S.sync.on){ loadGIS().catch(()=>{}); if(getToken()) syncNow(false); }
 (function handleLaunch(){
   const q=new URLSearchParams(location.search); const isShare=q.has('share')||q.has('text')||q.has('title')||q.has('url'); if(!isShare&&!q.has('go')) return;
   try{history.replaceState(null,'',location.pathname);}catch(e){}
