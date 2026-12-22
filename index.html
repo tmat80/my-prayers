@@ -43,7 +43,7 @@ h1{font-size:24px;margin:6px 0 4px;font-weight:700;letter-spacing:-.01em}
 .stack>*+*{margin-top:10px}
 .label{font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);margin:0 0 8px;display:block}
 .label small{text-transform:none;letter-spacing:0;font-weight:500}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:12px;
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:41px;padding:8px 14px;border-radius:11px;
   border:1px solid var(--line);background:var(--card);font-weight:500}
 .btn.primary{background:var(--navy);border-color:var(--navy);color:var(--navy-ink);font-weight:600}
 .btn.ghost{background:transparent;border-color:var(--navy);color:var(--link)}
@@ -53,7 +53,7 @@ h1{font-size:24px;margin:6px 0 4px;font-weight:700;letter-spacing:-.01em}
 .row{display:flex;gap:10px;align-items:center}
 .row>.grow{flex:1}
 .seg{display:flex;gap:8px}
-.seg button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;font-size:15px}
+.seg button{flex:1;min-height:39px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;font-size:15px}
 .seg button.on{background:var(--navy);border-color:var(--navy);color:var(--navy-ink);font-weight:600}
 input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{
   width:100%;min-height:48px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);outline:none}
@@ -91,7 +91,7 @@ nav.tabs button.on{color:var(--link);background:var(--soft)}
 @keyframes bump{0%{transform:translateX(0)}30%{transform:translateX(-14px)}60%{transform:translateX(8px)}100%{transform:translateX(0)}}
 .swipehint{text-align:center;font-size:12.5px;color:var(--muted);margin-top:8px}
 .actions{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:12px}
-.actions .btn{min-height:54px;font-size:17px}
+.actions .btn{min-height:47px;font-size:16px}
 
 /* list items */
 .group{margin-top:18px}
@@ -130,7 +130,7 @@ details.done-list summary::-webkit-details-marker{display:none}
 .sheet h2{font-size:21px;margin:4px 0 14px;text-align:center}
 .field{margin-top:14px}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.days button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.days button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
 .days button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .colors{display:flex;flex-wrap:wrap;gap:10px}
 .colors button{width:38px;height:38px;border-radius:50%;border:3px solid transparent}
@@ -213,12 +213,12 @@ html.nf .bulkbar{bottom:calc(118px + env(safe-area-inset-bottom))}
 .focuswrap .pcard{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .focuswrap .pcard::-webkit-scrollbar{width:5px}.focuswrap .pcard::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
 .focuswrap .pcard.fadebottom{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent)}
-.morehint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:none;border:1px solid var(--line);background:var(--card);color:var(--link);font-weight:700;font-size:13px;border-radius:999px;padding:4px 14px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.morehint.show{display:block;animation:fade .2s}
+.morehint{position:absolute;right:6px;bottom:10px;display:none;width:28px;height:28px;padding:0;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--card);color:var(--link);border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.morehint.show{display:flex;animation:fade .2s}
 /* simple interface */
 html.simple .fo{display:none!important}
 .cardicons{margin-left:auto;display:flex;gap:6px}
-.cardicons button{width:38px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:16px;color:var(--link);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.cardicons button{width:34px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:16px;color:var(--link);display:inline-flex;align-items:center;justify-content:center;padding:0}
 .toast.bottom{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 /* category pray button */
 .group h3 .catpray{margin-left:8px;width:40px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0}
@@ -232,7 +232,7 @@ html.simple .fo{display:none!important}
 .latest{margin-top:12px;padding:10px 12px;border-left:3px solid var(--rust);background:var(--soft);border-radius:0 10px 10px 0;font-size:calc(14.5px * var(--ts))}
 .latest .when{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rust);margin-bottom:2px}
 .toolbar{display:flex;gap:8px;align-items:center;margin:0 0 12px}
-.toolbar .btn{min-height:40px;padding:6px 12px;font-size:14.5px;border-radius:10px}
+.toolbar .btn{min-height:36px;padding:5px 11px;font-size:14px;border-radius:10px}
 .toolbar .sp{flex:1}
 .cardlinks{display:flex;gap:4px;margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
 .cardlinks .linkbtn{font-size:14.5px}
@@ -257,8 +257,8 @@ body.focus{padding-bottom:0}
 .focuswrap .pcard .title{font-size:calc(25px * var(--ts));margin-top:16px}
 .focuswrap .pcard .notes{font-size:calc(17px * var(--ts));line-height:1.55}
 .focuswrap .actions{max-width:640px;width:100%;margin:12px auto 0}
-.focuswrap .actions .btn{min-height:62px;font-size:19px}
-.iconbtn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px;display:inline-flex;align-items:center;justify-content:center}
+.focuswrap .actions .btn{min-height:52px;font-size:17px}
+.iconbtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px;display:inline-flex;align-items:center;justify-content:center}
 
 /* focus: keep the buttons within easy thumb reach, not at the very bottom */
 .focuswrap .fbody{flex:0 1 auto}
@@ -721,7 +721,7 @@ function renderPray(app){
       <button class="iconbtn" data-act="exitfocus" aria-label="Exit focus">✕</button></div>
       <div class="progress" style="max-width:640px;width:100%;margin:0 auto 14px"><i style="width:${pct}%"></i></div><div class="fbody">`;
     if(cur){
-      h+=cardHTML(cur,q)+`<button class="morehint" id="morehint" aria-label="Scroll for more">⌄ more</button></div><div class="actions"><button class="btn" data-act="later">Later</button><button class="btn primary" data-act="prayed">✓ Prayed</button></div>`;
+      h+=cardHTML(cur,q)+`<button class="morehint" id="morehint" aria-label="Scroll for more"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="actions"><button class="btn" data-act="later">Later</button><button class="btn primary" data-act="prayed">✓ Prayed</button></div>`;
     } else {
       h+=`<div class="card empty" style="margin:auto 0"><div class="big">🙏</div><h2>Amen</h2>${summaryHTML()}${amenHTML()}
         <p class="muted">${extra?'You’ve prayed through '+esc(extra.label)+'.':'That’s everything for this session.'}</p>
