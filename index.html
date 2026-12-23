@@ -468,7 +468,7 @@ function markPrayed(p,silent){
   const t=ymd();
   const prev={lastPrayedDate:p.lastPrayedDate,lastPrayed:p.lastPrayed,count:p.count||0,prevPrayedDate:p.prevPrayedDate};
   if(p.lastPrayedDate!==t) p.prevPrayedDate=p.lastPrayedDate||null;
-  p.lastPrayedDate=t; p.lastPrayed=new Date().toISOString(); p.count=(p.count||0)+1;
+  p.lastPrayedDate=t; p.lastPrayed=new Date().toISOString(); p.count=(p.count||0)+1; p.statsAt=Date.now();
   if(S.session){ if(!S.session.prayed.includes(p.id)) S.session.prayed.push(p.id); S.session.later=S.session.later.filter(x=>x!==p.id);
     if(!S.session.firstAt) S.session.firstAt=S.session.cardAt||Date.now(); S.session.lastAt=Date.now(); S.session.current=null; }
   S.days[t]=(S.days[t]||0)+1;
@@ -500,6 +500,7 @@ function goBack(){
 function unmark(p,prev){
   const t=ymd();
   if(prev){Object.assign(p,prev);} else { p.lastPrayedDate=p.prevPrayedDate||null; p.count=Math.max(0,(p.count||1)-1); }
+  p.statsAt=Date.now();
   if(S.session) S.session.prayed=S.session.prayed.filter(x=>x!==p.id);
   if(extra) extra.done=extra.done.filter(x=>x!==p.id);
   if(S.days[t]) {S.days[t]--; if(S.days[t]<=0) delete S.days[t];}
@@ -1312,14 +1313,21 @@ function mergeData(r){
     const t=del[rp.id]; if(t&&t>=(rp.updatedAt||0)) return;
     const lp=S.prayers.find(p=>p.id===rp.id);
     if(!lp){ if(!(S.trash||[]).some(x=>x.p.id===rp.id)) S.prayers.push(rp); return; }
-    const later=(rp.lastPrayed||'')>(lp.lastPrayed||'')?rp:lp;
-    const stats={count:Math.max(lp.count||0,rp.count||0),lastPrayedDate:maxStr(lp.lastPrayedDate,rp.lastPrayedDate),lastPrayed:maxStr(lp.lastPrayed,rp.lastPrayed),prevPrayedDate:later.prevPrayedDate||null};
+    let stats;
+    if(rp.statsAt||lp.statsAt){ // whichever side changed its prayer stats last wins (so an un-tick isn't undone)
+      const src=(rp.statsAt||0)>(lp.statsAt||0)?rp:lp;
+      stats={count:src.count||0,lastPrayedDate:src.lastPrayedDate||null,lastPrayed:src.lastPrayed||null,prevPrayedDate:src.prevPrayedDate||null,statsAt:src.statsAt||0};
+    } else {
+      const later=(rp.lastPrayed||'')>(lp.lastPrayed||'')?rp:lp;
+      stats={count:Math.max(lp.count||0,rp.count||0),lastPrayedDate:maxStr(lp.lastPrayedDate,rp.lastPrayedDate),lastPrayed:maxStr(lp.lastPrayed,rp.lastPrayed),prevPrayedDate:later.prevPrayedDate||null};
+    }
     if((rp.updatedAt||0)>(lp.updatedAt||0)){ Object.keys(lp).forEach(k=>{if(!(k in rp)) delete lp[k];}); Object.assign(lp,rp); }
     Object.assign(lp,stats);
   });
   S.prayers=S.prayers.filter(p=>{const t=del[p.id]; return !(t&&t>=(p.updatedAt||0));});
   Object.entries(r.days||{}).forEach(([k,v])=>{S.days[k]=Math.max(S.days[k]||0,+v||0);});
   if(r.rotNone&&!S.rotNone) S.rotNone=r.rotNone;
+  if(S.categories.some(c=>c.order!=null)){ const idx=new Map(S.categories.map((c,i)=>[c,i])); S.categories.sort((a,b)=>((a.order??1e6)-(b.order??1e6))||(idx.get(a)-idx.get(b))); }
 }
 async function syncNow(manual){
   if(!S.sync||!S.sync.on) return;
@@ -1328,11 +1336,11 @@ async function syncNow(manual){
   syncing=true; const before=JSON.stringify([S.categories,S.prayers]);
   try{
     let id=S.sync.fileId||await driveFind(), remote=null;
-    if(id){ try{ const r=await gfetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media'); remote=await r.json(); }
+    if(id&&!S.sync.forcePush){ try{ const r=await gfetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media'); remote=await r.json(); }
       catch(e){ if(/http 404/.test(e.message)){ id=await driveFind(); if(id){const r=await gfetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media'); remote=await r.json();} } else throw e; } }
     if(remote&&Array.isArray(remote.prayers)) mergeData(remote);
     S.sync.fileId=await driveUpload(id,syncPayload());
-    S.sync.lastSync=Date.now(); S.sync.dirty=dirtyDuring; S.sync.err=null; rawSave();
+    S.sync.lastSync=Date.now(); S.sync.dirty=dirtyDuring; S.sync.err=null; delete S.sync.forcePush; rawSave();
     if(dirtyDuring){ clearTimeout(syncTimer); syncTimer=setTimeout(()=>{ if(getToken()) syncNow(false); },3000); }
     if(manual) toast('☁️ Synced with Google Drive');
   }catch(e){
@@ -1595,11 +1603,11 @@ function editCategory(c){
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{color=b.dataset.c;el.querySelectorAll('[data-c]').forEach(z=>z.classList.toggle('on',z===b));});
   el.querySelector('#cSave').onclick=()=>{
     const name=el.querySelector('#cName').value.trim(); if(!name){toast('Please enter a name');return;}
-    if(isNew) S.categories.push({id:uid(),name,color,updatedAt:Date.now()}); else {c.name=name;c.color=color;c.updatedAt=Date.now();}
+    if(isNew) S.categories.push({id:uid(),name,color,updatedAt:Date.now(),order:S.categories.length}); else {c.name=name;c.color=color;c.updatedAt=Date.now();}
     save();closeSheet();render();
   };
   if(!isNew){
-    const move=d=>{const i=S.categories.indexOf(c),j=i+d; if(j<0||j>=S.categories.length) return; [S.categories[i],S.categories[j]]=[S.categories[j],S.categories[i]]; save(); render(); toast('Moved');};
+    const move=d=>{const i=S.categories.indexOf(c),j=i+d; if(j<0||j>=S.categories.length) return; [S.categories[i],S.categories[j]]=[S.categories[j],S.categories[i]]; S.categories.forEach((x,k)=>{x.order=k;x.updatedAt=Date.now();}); save(); render(); toast('Moved');};
     el.querySelector('#cUp').onclick=()=>move(-1);
     el.querySelector('#cDown').onclick=()=>move(1);
     el.querySelector('#cDel').onclick=()=>{
@@ -1637,35 +1645,31 @@ $('#importFile').onchange=e=>{
     const el=sheet(`<h2>Import backup</h2>
       <p class="muted" style="text-align:center">Found <b>${d.prayers.length}</b> prayers and <b>${(d.categories||[]).length}</b> categories${d.exportedAt?` from ${esc(fmtDate(d.exportedAt.slice(0,10)))}`:''}.</p>
       <button class="btn primary block" id="iMerge" style="margin-top:10px">Merge with my current prayers</button>
-      <p class="small muted" style="margin:6px 4px 14px">Adds anything new and updates prayers that are newer in the backup. Nothing is removed.</p>
+      <p class="small muted" style="margin:6px 4px 14px">Adds anything new and updates prayers that are newer in the backup. Nothing is removed, deleted topics stay deleted, and your prayer counts are kept.</p>
       <button class="btn danger block" id="iReplace">Replace everything</button>
       <p class="small muted" style="margin:6px 4px 14px">Your current ${S.prayers.length} prayers on this device will be replaced by the backup.</p>
       <button class="btn block" id="iCancel">Cancel</button>`);
     el.querySelector('#iCancel').onclick=closeSheet;
     el.querySelector('#iReplace').onclick=()=>{
-      if(!confirm('Replace all prayers on this device with the backup?')) return;
-      const keepPrefs=S.prefs, keepExport=S.lastExport;
-      S=normalize({categories:d.categories||[],prayers:d.prayers,days:d.days||{},prefs:Object.assign({},keepPrefs),lastExport:keepExport});
-      newSession(); save(); closeSheet(); render(); toast('Backup restored');
+      const syncOn=S.sync&&S.sync.on;
+      if(!confirm('Replace all prayers on this device with the backup?'+(syncOn?'\n\nYour Google Drive copy will be replaced too, and other phones will follow.':''))) return;
+      const keepPrefs=S.prefs, keepExport=S.lastExport, keepSync=S.sync, del=Object.assign({},S.deletedIds||{}), now=Date.now();
+      const newIds=new Set(d.prayers.map(p=>p&&p.id)), newCats=new Set((d.categories||[]).map(c=>c.id));
+      S.prayers.forEach(p=>{ if(!newIds.has(p.id)) del[p.id]=now; });
+      S.categories.forEach(c=>{ if(!newCats.has(c.id)) del['cat:'+c.id]=now; });
+      d.prayers.forEach(p=>{ if(p&&p.id){ delete del[p.id]; p.updatedAt=Math.max(p.updatedAt||0,now); } });
+      S=normalize({categories:d.categories||[],prayers:d.prayers,days:d.days||{},prefs:Object.assign({},keepPrefs),lastExport:keepExport,sync:keepSync,deletedIds:del});
+      if(S.sync&&S.sync.on) S.sync.forcePush=true;
+      newSession(); save(); closeSheet(); render(); toast('Backup restored'+(syncOn?' — Drive will be updated':''));
     };
     el.querySelector('#iMerge').onclick=()=>{
-      let added=0,updated=0;
-      (d.categories||[]).forEach(c=>{
-        if(S.categories.some(x=>x.id===c.id)) return;
-        const byName=S.categories.find(x=>x.name.toLowerCase()===String(c.name).toLowerCase());
-        if(byName){ d.prayers.forEach(p=>{if(p.catId===c.id)p.catId=byName.id;}); }
-        else S.categories.push({id:c.id||uid(),name:c.name||'Category',color:c.color||COLORS[0]});
-      });
-      d.prayers.forEach(p=>{
-        if(!p||!p.title) return; p.freq=p.freq||{type:'daily'};
-        const ex=S.prayers.find(x=>x.id===p.id);
-        if(!ex){S.prayers.push(p);added++;}
-        else if((p.updatedAt||0)>(ex.updatedAt||0)||(p.lastPrayedDate||'')>(ex.lastPrayedDate||'')){
-          Object.assign(ex,p); updated++;
-        }
-      });
-      Object.entries(d.days||{}).forEach(([k,v])=>{S.days[k]=Math.max(S.days[k]||0,v);});
-      save(); closeSheet(); render(); toast(`Imported: ${added} added, ${updated} updated`);
+      // same rules as sync: newer edits win, counts never go backwards, deleted topics stay deleted
+      const prs=d.prayers.filter(p=>p&&p.title&&p.id).map(p=>Object.assign({},p,{freq:p.freq||{type:'daily'}}));
+      const beforeIds=new Set(S.prayers.map(p=>p.id)), beforeJ=new Map(S.prayers.map(p=>[p.id,JSON.stringify(p)]));
+      const skipped=prs.filter(p=>!beforeIds.has(p.id)&&(((S.deletedIds||{})[p.id]||0)>=(p.updatedAt||0)||(S.trash||[]).some(x=>x.p.id===p.id))).length;
+      mergeData({categories:d.categories||[],prayers:prs,days:d.days||{},deletedIds:{}});
+      let added=0,updated=0; S.prayers.forEach(p=>{ if(!beforeIds.has(p.id)) added++; else if(beforeJ.get(p.id)!==JSON.stringify(p)) updated++; });
+      save(); closeSheet(); render(); toast(`Imported: ${added} added, ${updated} updated`+(skipped?`, ${skipped} deleted ones skipped`:''));
     };
   };
   r.readAsText(file);
