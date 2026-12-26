@@ -141,8 +141,8 @@ details.done-list summary::-webkit-details-marker{display:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top));background:var(--ink);color:var(--bg);
   padding:10px 14px;border-radius:12px;font-size:14.5px;z-index:60;width:max-content;display:flex;gap:14px;align-items:center;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 .toast button{background:none;border:0;color:var(--bg);font-weight:700;text-decoration:underline}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-.stats div{background:var(--soft);border-radius:12px;padding:10px 4px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.stats div{background:var(--soft);border-radius:12px;padding:10px 3px}
 .stats b{display:block;font-size:22px}
 .stats span{font-size:12px;color:var(--muted)}
 footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px}
@@ -168,7 +168,7 @@ html.nf .bulkbar{bottom:calc(118px + env(safe-area-inset-bottom))}
 .item.selected{border-color:var(--navy);background:var(--soft)}
 .ord{display:flex;gap:6px}
 .ord button{width:40px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:13px;color:var(--link)}
-.memory{border-color:rgba(181,83,42,.45);margin-bottom:12px;cursor:pointer}
+.memory{border-color:rgba(181,83,42,.45);margin-bottom:12px}
 /* drag to reorder */
 .ritem{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .grip{margin-left:auto;width:46px;height:42px;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--muted);touch-action:none;cursor:grab;border-radius:10px}
@@ -221,6 +221,18 @@ html.nf .bulkbar{bottom:calc(118px + env(safe-area-inset-bottom))}
 .urow:first-of-type{border-top:0}
 .urow b{text-align:right} .urow small{color:var(--muted);font-size:11.5px;text-align:right}
 .urow.zero{color:var(--muted)} .urow.zero b{font-weight:500}
+/* focus timer */
+.ftimer{width:42px;height:42px;flex:none;padding:0;border:0;background:none;border-radius:50%}
+.ftimer svg{display:block;width:100%;height:100%;overflow:visible}
+.ft-track,.ft-path{fill:none;stroke-width:3}
+.ft-track{stroke:var(--line)} .ft-path{stroke:var(--link)}
+.ft-hand{stroke:var(--link);stroke-width:1.8;stroke-linecap:round}
+.ft-mark{fill:var(--rust);stroke:var(--bg);stroke-width:1}
+.ft-ok{fill:none;stroke:#d9982b;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ftimer.done .ft-path{stroke:#e0a33a}
+.ftimer.done{box-shadow:0 0 12px 3px rgba(224,163,58,.65);animation:ftglow 1.6s ease-in-out 4}
+@keyframes ftglow{50%{box-shadow:0 0 20px 8px rgba(224,163,58,.8)}}
+@media (prefers-reduced-motion:reduce){.ftimer.done{animation:none}}
 /* simple interface */
 html.simple .fo{display:none!important}
 .cardicons{margin-left:auto;display:flex;gap:6px}
@@ -352,7 +364,7 @@ function save(){
 }
 S=load();
 /* private usage counters (only on your devices; nothing is sent anywhere except your own Drive copy) */
-const APP_VERSION='1.2';
+const APP_VERSION='1.3';
 const DID=(()=>{try{let d=localStorage.getItem('myPrayers.did'); if(!d){d=uid(); localStorage.setItem('myPrayers.did',d);} return d;}catch(e){return 'local';}})();
 function track(k){ try{ if(!S.usage||!S.usage.dev) S.usage={since:Date.now(),dev:{}}; const b=S.usage.dev[DID]=S.usage.dev[DID]||{}; const e=b[k]||[0,0]; e[0]++; e[1]=Date.now(); b[k]=e; }catch(err){} }
 /* private topics: blurred until tapped; revealed ones stay visible for this session only (never saved) */
@@ -365,7 +377,7 @@ function lockMark(p){return p&&p.private?`<span class="lockmark" aria-label="Pri
 function dispTitle(p){return p.private?'🔒 a private topic':p.title;}
 
 /* ---------- session ---------- */
-function newSession(){revealed.clear();track('session.new');S.session={id:uid(),start:Date.now(),last:Date.now(),prayed:[],later:[]};save();}
+function newSession(){revealed.clear();ftReset();track('session.new');S.session={id:uid(),start:Date.now(),last:Date.now(),prayed:[],later:[]};save();}
 function ensureSession(){
   const now=Date.now();
   if(!S.session || now-S.session.last>SESSION_GAP_MIN*60000){newSession();return true;}
@@ -535,9 +547,45 @@ function stepTS(d){track('textsize');const i=Math.max(0,TS.indexOf(S.prefs.ts||1
 let focusOn=false, wakeLock=null;
 async function lockOn(){try{if('wakeLock' in navigator&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{wakeLock=null;});}}catch(e){}}
 function lockOff(){try{wakeLock&&wakeLock.release();}catch(e){} wakeLock=null;}
-function enterFocus(){track('focus.open');focusOn=true; lockOn(); try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});}catch(e){} render();}
+function enterFocus(){track('focus.open');if(ftDone) ftReset();focusOn=true; lockOn(); try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});}catch(e){} render();}
 function exitFocus(){focusOn=false; lockOff(); try{document.fullscreenElement&&document.exitFullscreen();}catch(e){} render();}
 const trunc=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+/* minutes prayed: seconds per device per day, counted while a prayer is on screen */
+const IDLE_MS=20*60e3; let lastTouch=Date.now(), tickAt=Date.now(), unsaved=0, secBuf=0;
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{lastTouch=Date.now();},true));
+document.addEventListener('scroll',()=>{lastTouch=Date.now();},{capture:true,passive:true});
+function addSecs(sec){
+  secBuf+=sec; if(secBuf<1) return; const w=Math.floor(secBuf); secBuf-=w; // whole seconds only
+  const m=S.mins=S.mins&&S.mins.dev?S.mins:{dev:{}}, b=m.dev[DID]=m.dev[DID]||{}, t=ymd();
+  b[t]=(b[t]||0)+w; unsaved+=w; if(unsaved>=15){unsaved=0;rawSave();}
+}
+function mergeMins(r){
+  if(!r||!r.dev) return; S.mins=S.mins&&S.mins.dev?S.mins:{dev:{}};
+  Object.entries(r.dev).forEach(([dv,ds])=>{const L=S.mins.dev[dv]=S.mins.dev[dv]||{}; Object.entries(ds||{}).forEach(([k,v])=>{L[k]=Math.max(L[k]||0,+v||0);});});
+}
+function minsPrayed(){let n=0; Object.values((S.mins&&S.mins.dev)||{}).forEach(ds=>Object.values(ds).forEach(v=>{n+=+v||0;})); return Math.floor(n/60);}
+function fmtK(n){if(n<=999) return String(n); const k=n/1000; return (k<9.95?String(Math.round(k*10)/10):String(Math.round(k)))+'k';}
+/* focus timer (off unless set on the usage page): the hand colours the ring for one minute, each finished minute leaves a mark, the ring glows at the end */
+let ftMs=0, ftDone=false;
+function ftGoal(){return Math.min(60,Math.max(0,Math.floor(+S.prefs.focusMin||0)));}
+function ftReset(){ftMs=0;ftDone=false;}
+function ftHTML(){return ftGoal()?`<button type="button" class="ftimer" id="ftimer" data-act="ftreset"><svg viewBox="0 0 40 40" aria-hidden="true"></svg></button>`:'';}
+function ftDraw(){
+  const el=$('#ftimer'), g=ftGoal(); if(!el||!g) return;
+  const full=Math.min(g,Math.floor(ftMs/60000)), frac=ftDone?1:(ftMs%60000)/60000, C=2*Math.PI*15, a=frac*2*Math.PI;
+  let h='<circle class="ft-track" cx="20" cy="20" r="15"/><circle class="ft-path" cx="20" cy="20" r="15" transform="rotate(-90 20 20)" stroke-dasharray="'+(frac*C).toFixed(2)+' '+C.toFixed(2)+'"/>';
+  for(let i=1;i<=full;i++){const b=i/g*2*Math.PI; h+='<circle class="ft-mark" cx="'+(20+15*Math.sin(b)).toFixed(2)+'" cy="'+(20-15*Math.cos(b)).toFixed(2)+'" r="'+(g>12?1.6:2.8)+'"/>';}
+  h+=ftDone?'<path class="ft-ok" d="M14.5 20.5l4 4 7.5-8.5"/>':'<line class="ft-hand" x1="20" y1="20" x2="'+(20+14*Math.sin(a)).toFixed(2)+'" y2="'+(20-14*Math.cos(a)).toFixed(2)+'"/>';
+  el.firstElementChild.innerHTML=h; el.classList.toggle('done',ftDone);
+  el.setAttribute('aria-label','Prayer timer: '+full+' of '+g+' minutes. Tap to restart.');
+}
+setInterval(()=>{
+  const now=Date.now(), dt=Math.min(2000,Math.max(0,now-tickAt)); tickAt=now;
+  if(document.visibilityState!=='visible'||tab!=='pray') return;
+  const g=focusOn?ftGoal():0, running=g>0&&!ftDone;
+  if(now-lastTouch<IDLE_MS&&(running||document.querySelector('#pcard,[data-check]'))) addSecs(dt/1000);
+  if(running){ ftMs+=dt; if(ftMs>=g*60000){ftMs=g*60000;ftDone=true;track('timer.done');} ftDraw(); }
+},250);
 function streak(){
   let d=new Date(), n=0;
   if(!S.days[ymd(d)]) d.setDate(d.getDate()-1);
@@ -731,7 +779,7 @@ function renderPray(app){
 
   if(focusOn){
     let h=`<div class="focuswrap"><div class="ftop"><div class="eyebrow">${q.length?`${done.length+1} of ${total}`:'Done'}</div>
-      <button class="iconbtn" data-act="tsdown" aria-label="Smaller text" style="font-size:13px">A−</button><button class="iconbtn" data-act="tsup" aria-label="Larger text" style="font-size:20px;font-weight:600">A+</button>
+      ${ftHTML()}<button class="iconbtn" data-act="tsdown" aria-label="Smaller text" style="font-size:13px">A−</button><button class="iconbtn" data-act="tsup" aria-label="Larger text" style="font-size:20px;font-weight:600">A+</button>
       <button class="iconbtn" data-act="exitfocus" aria-label="Exit focus">✕</button></div>
       <div class="progress" style="max-width:640px;width:100%;margin:0 auto 14px"><i style="width:${pct}%"></i></div><div class="fbody">`;
     if(cur){
@@ -743,7 +791,7 @@ function renderPray(app){
         ${extra?'':`<button class="btn ghost block" data-act="random" style="margin-top:10px">🙏 Pray for 10 more</button>`}</div></div>`;
     }
     h+=`</div>`;
-    app.innerHTML=h; bindPray(app,cur); return;
+    app.innerHTML=h; bindPray(app,cur); ftDraw(); return;
   }
 
   let h=extra?`<header class="top"><div class="eyebrow">Extra prayer · not saved to your schedule</div><h1>${esc(extra.label)}</h1>
@@ -815,6 +863,7 @@ function bindPray(app,cur){
   on('[data-act=editcur]',()=>editPrayer(cur));
   on('[data-act=updcur]',()=>updateSheet(cur));
   on('[data-act=focus]',enterFocus);
+  on('[data-act=ftreset]',()=>{ftReset();track('timer.restart');ftDraw();});
   if(focusOn){ const c=app.querySelector('#pcard'), mh=app.querySelector('#morehint');
     if(c&&mh){ const upd=()=>{const more=c.scrollHeight-c.clientHeight-c.scrollTop>10; mh.classList.toggle('show',more); c.classList.toggle('fadebottom',more);};
       c.addEventListener('scroll',upd,{passive:true}); mh.onclick=()=>c.scrollBy({top:c.clientHeight*0.7,behavior:'smooth'});
@@ -825,7 +874,7 @@ function bindPray(app,cur){
     const c=am.closest('.card'); if(c) c.classList.add('amen'); } }
   app.querySelectorAll('[data-mem]').forEach(c=>c.onclick=e=>{
     if(e.target.closest('[data-memclose]')){track('memory.hide');S.memDismiss=ymd();save();render();return;}
-    const p=S.prayers.find(x=>x.id===c.dataset.mem); if(p){track('memory.open');answeredSheet(p);}});
+    });
   on('[data-act=random]',()=>randomExtra(10));
   on('[data-act=endextra]',endExtra);
   on('[data-act=exitfocus]',exitFocus);
@@ -1101,7 +1150,8 @@ function renderSettings(app){
   <div class="card fo" style="margin-top:12px"><div class="stats">
     <div><b>${active.length}</b><span>Active topics</span></div>
     <div><b>${S.days[t]||0}</b><span>Prayed today</span></div>
-    <div><b>${streak()}</b><span>Day streak</span></div></div></div>
+    <div><b>${streak()}</b><span>Day streak</span></div>
+    <div><b>${fmtK(minsPrayed())}</b><span>Mins prayed</span></div></div></div>
 
   <div class="card" style="margin-top:12px"><span class="label">Prayer session</span>
     <p class="small muted" style="margin:0 0 10px">Urgent (“every session”) topics come back each time you start praying. A new session starts when you open the app after ${SESSION_GAP_MIN}+ minutes away, or when you tap below.</p>
@@ -1304,7 +1354,7 @@ async function driveUpload(id,data){
   const r=await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp});
   return (await r.json()).id;
 }
-function syncPayload(){return {app:'MyPrayers',version:1,syncedAt:Date.now(),categories:S.categories,prayers:S.prayers,days:S.days,deletedIds:S.deletedIds,rotNone:S.rotNone,usage:S.usage};}
+function syncPayload(){return {app:'MyPrayers',version:1,syncedAt:Date.now(),categories:S.categories,prayers:S.prayers,days:S.days,deletedIds:S.deletedIds,rotNone:S.rotNone,usage:S.usage,mins:S.mins};}
 const maxStr=(a,b)=>((a||'')>(b||'')?a:b)||null;
 function mergeData(r){
   // a fresh, empty phone takes the categories from Drive instead of keeping its defaults
@@ -1339,6 +1389,7 @@ function mergeData(r){
   S.prayers=S.prayers.filter(p=>{const t=del[p.id]; return !(t&&t>=(p.updatedAt||0));});
   Object.entries(r.days||{}).forEach(([k,v])=>{S.days[k]=Math.max(S.days[k]||0,+v||0);});
   if(r.rotNone&&!S.rotNone) S.rotNone=r.rotNone;
+  mergeMins(r.mins);
   if(r.usage&&r.usage.dev){ S.usage=S.usage||{since:r.usage.since||Date.now(),dev:{}}; S.usage.since=Math.min(S.usage.since||Date.now(),r.usage.since||Date.now());
     Object.entries(r.usage.dev).forEach(([dv,keys])=>{ const L=S.usage.dev[dv]=S.usage.dev[dv]||{}; Object.entries(keys||{}).forEach(([k,v])=>{ if(!L[k]||(v[0]||0)>(L[k][0]||0)) L[k]=v; }); }); }
   if(S.categories.some(c=>c.order!=null)){ const idx=new Map(S.categories.map((c,i)=>[c,i])); S.categories.sort((a,b)=>((a.order??1e6)-(b.order??1e6))||(idx.get(a)-idx.get(b))); }
@@ -1392,11 +1443,11 @@ function syncCardHTML(){
 
 /* ---------- usage (hidden) ---------- */
 const USAGE_GROUPS=[
- ['Praying',[['pray.prayed','Prayed (all)'],['pray.button','✓ Prayed button'],['pray.swipeRight','Swipe right'],['pray.later','Later'],['pray.swipeBack','Swipe back'],['pray.checklist','Prayed in Checklist'],['pray.inFocus','Prayed in Focus'],['focus.open','Focus opened'],['textsize','Text size changed'],['private.reveal','Private: tap to show'],['session.amen','Sessions finished (Amen)'],['session.new','New sessions']]],
+ ['Praying',[['pray.prayed','Prayed (all)'],['pray.button','✓ Prayed button'],['pray.swipeRight','Swipe right'],['pray.later','Later'],['pray.swipeBack','Swipe back'],['pray.checklist','Prayed in Checklist'],['pray.inFocus','Prayed in Focus'],['focus.open','Focus opened'],['timer.done','Focus timer finished'],['timer.restart','Focus timer restarted'],['textsize','Text size changed'],['private.reveal','Private: tap to show'],['session.amen','Sessions finished (Amen)'],['session.new','New sessions']]],
  ['Extra prayer',[['extra.10more','Pray for 10 more'],['extra.category','🙏🏻 by category'],['pray.inExtra','Prayed in extra lists']]],
  ['Adding & editing',[['add.button','+ Add (Pray screen)'],['add.fab','+ button (Prayers)'],['add.categoryPlus','＋ on a category'],['add.paste','Paste as prayer'],['add.share','Shared in'],['add.saved','New topics saved'],['edit.saved','Edits saved'],['edit.duplicate','Duplicate'],['update.add','Updates added'],['answered.mark','Marked answered']]],
  ['Lists & organising',[['list.view.category','Category view'],['list.view.day','Day view'],['list.view.freq','Frequency view'],['list.search','Search'],['list.select','Select'],['bulk.cat','Bulk: category'],['bulk.sched','Bulk: schedule'],['bulk.pause','Bulk: pause'],['bulk.del','Bulk: delete'],['list.reorderDrag','Reorder (drag)'],['balance.open','Balance opened'],['balance.apply','Balance applied'],['balance.pin','📌 Pin in Balance']]],
- ['Remembrance & help',[['memory.open','Remembrance opened'],['memory.hide','Remembrance hidden'],['help.bubble','? bubbles'],['help.page','Help page']]],
+ ['Remembrance & help',[['memory.hide','Remembrance hidden'],['help.bubble','? bubbles'],['help.page','Help page']]],
  ['App-icon shortcuts',[['shortcut.focus','Pray in Focus'],['shortcut.paste','Paste as prayer'],['shortcut.add','Add prayer'],['shortcut.more','Pray for 10 more']]],
  ['Sync & backup',[['sync.signin','Sign in'],['sync.manual','Sync now'],['sync.quietRenew','Quiet renewals'],['backup.export','Export'],['backup.importMerge','Import: Merge'],['backup.importReplace','Import: Replace']]],
  ['Settings & views',[['tab.pray','Pray tab'],['tab.list','Prayers tab'],['tab.answered','Answered tab'],['tab.settings','Settings tab'],['pray.mode.cards','One at a time chosen'],['pray.mode.list','Checklist chosen'],['ui.simple','Switched to Simple'],['ui.full','Switched to Full'],['theme.light','Theme: Light'],['theme.dark','Theme: Dark'],['theme.auto','Theme: Auto'],['app.open','App opened']]],
@@ -1420,13 +1471,16 @@ function usageSheet(){
   CBOX_RE.lastIndex=0;
   const el=sheet(`<h2>📊 Usage</h2>
     <p class="small muted" style="text-align:center;margin-top:-6px">Since ${esc(since)} · this phone${others?` + ${others} other device${others>1?'s':''}`:''} · v${APP_VERSION}</p>
-    <div class="card" style="margin-top:6px"><span class="label">Your data</span>${snap.map(([a,b])=>`<div class="urow"><span>${esc(a)}</span><b>${esc(String(b))}</b></div>`).join('')}</div>
+    <div class="card" style="margin-top:6px"><span class="label">🧪 Trying out</span>
+      <div class="row"><label for="uFt" class="grow">Focus timer<br><small class="muted">Minutes, 1 to 60. 0 hides it.</small></label><input type="number" id="uFt" inputmode="numeric" min="0" max="60" step="1" value="${ftGoal()}" style="width:84px;text-align:center"></div></div>
+    <div class="card" style="margin-top:10px"><span class="label">Your data</span>${snap.map(([a,b])=>`<div class="urow"><span>${esc(a)}</span><b>${esc(String(b))}</b></div>`).join('')}</div>
     ${USAGE_GROUPS.map(([g,rows])=>`<div class="card" style="margin-top:10px"><span class="label">${esc(g)}</span>${rows.map(([k,l])=>{const t=T[k];
       return `<div class="urow${t?'':' zero'}"><span>${esc(l)}</span><b>${t?t[0]:0}</b><small>${t?esc(agoMs(t[1])):''}</small></div>`;}).join('')}</div>`).join('')}
     <div class="card" style="margin-top:10px"><span class="label">Never used (${never.length})</span><p class="small muted" style="margin:0">${never.length?esc(never.join(' · ')):'Everything has been used at least once.'}</p></div>
     <button class="btn block" id="uReset" style="margin-top:14px">Reset counts</button>
     <button class="btn primary block" id="uClose" style="margin-top:10px">Close</button>`);
   el.querySelector('#uClose').onclick=closeSheet;
+  const uf=el.querySelector('#uFt'); uf.onchange=()=>{ S.prefs.focusMin=Math.min(60,Math.max(0,Math.floor(+uf.value||0))); uf.value=S.prefs.focusMin; ftReset(); save(); toast(S.prefs.focusMin?'Focus timer: '+S.prefs.focusMin+' min':'Focus timer off'); };
   el.querySelector('#uReset').onclick=()=>{ if(confirm('Reset all usage counts on all your devices?')){ S.usage={since:Date.now(),dev:{}}; save(); closeSheet(); toast('Usage counts reset'); } };
 }
 
@@ -1548,7 +1602,7 @@ function memoryHTML(){
   return `<div class="card memory" data-mem="${m.p.id}"><div class="row" style="align-items:flex-start">
     <div class="grow"><div class="eyebrow">✨ ${esc(m.label)}</div>
     <div style="font-weight:600;margin-top:4px">God answered: ${lockMark(m.p)}${pt(m.p,m.p.title)}</div>
-    ${a.note?`<div class="small muted${isPriv(m.p)?' pv':''}" style="margin-top:2px">${esc(trunc(a.note,140))}</div>`:''}
+    ${a.note?`<div class="small muted${isPriv(m.p)?' pv':''}" style="margin-top:2px;white-space:pre-wrap">${esc(a.note)}</div>`:''}
     <div class="small muted" style="margin-top:4px">${esc(fmtDate(a.date))}</div></div>
     <button class="linkbtn" data-memclose="1" aria-label="Hide for today">✕</button></div></div>`;
 }
@@ -1674,7 +1728,7 @@ function editCategory(c){
 
 /* ---------- import / export ---------- */
 async function exportData(){track('backup.export');
-  const out={app:'MyPrayers',version:1,exportedAt:new Date().toISOString(),categories:S.categories,prayers:S.prayers,days:S.days,prefs:S.prefs};
+  const out={app:'MyPrayers',version:1,exportedAt:new Date().toISOString(),categories:S.categories,prayers:S.prayers,days:S.days,mins:S.mins,prefs:S.prefs};
   const json=JSON.stringify(out,null,2);
   const name='prayers-backup-'+ymd()+'.json';
   const blob=new Blob([json],{type:'application/json'});
@@ -1713,7 +1767,7 @@ $('#importFile').onchange=e=>{
       S.prayers.forEach(p=>{ if(!newIds.has(p.id)) del[p.id]=now; });
       S.categories.forEach(c=>{ if(!newCats.has(c.id)) del['cat:'+c.id]=now; });
       d.prayers.forEach(p=>{ if(p&&p.id){ delete del[p.id]; p.updatedAt=Math.max(p.updatedAt||0,now); } });
-      S=normalize({categories:d.categories||[],prayers:d.prayers,days:d.days||{},prefs:Object.assign({},keepPrefs),lastExport:keepExport,sync:keepSync,deletedIds:del,usage:S.usage});
+      S=normalize({categories:d.categories||[],prayers:d.prayers,days:d.days||{},prefs:Object.assign({},keepPrefs),lastExport:keepExport,sync:keepSync,deletedIds:del,usage:S.usage,mins:S.mins}); mergeMins(d.mins);
       if(S.sync&&S.sync.on) S.sync.forcePush=true;
       newSession(); save(); closeSheet(); render(); toast('Backup restored'+(syncOn?' — Drive will be updated':''));
     };
@@ -1722,7 +1776,7 @@ $('#importFile').onchange=e=>{
       const prs=d.prayers.filter(p=>p&&p.title&&p.id).map(p=>Object.assign({},p,{freq:p.freq||{type:'daily'}}));
       const beforeIds=new Set(S.prayers.map(p=>p.id)), beforeJ=new Map(S.prayers.map(p=>[p.id,JSON.stringify(p)]));
       const skipped=prs.filter(p=>!beforeIds.has(p.id)&&(((S.deletedIds||{})[p.id]||0)>=(p.updatedAt||0)||(S.trash||[]).some(x=>x.p.id===p.id))).length;
-      mergeData({categories:d.categories||[],prayers:prs,days:d.days||{},deletedIds:{}});
+      mergeData({categories:d.categories||[],prayers:prs,days:d.days||{},mins:d.mins,deletedIds:{}});
       let added=0,updated=0; S.prayers.forEach(p=>{ if(!beforeIds.has(p.id)) added++; else if(beforeJ.get(p.id)!==JSON.stringify(p)) updated++; });
       save(); closeSheet(); render(); toast(`Imported: ${added} added, ${updated} updated`+(skipped?`, ${skipped} deleted ones skipped`:''));
     };
