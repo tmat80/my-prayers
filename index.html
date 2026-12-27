@@ -259,6 +259,25 @@ html.scr nav.tabs button{font-size:11px;letter-spacing:-.01em;padding:6px 0;min-
 .guide ol,.guide ul{margin:0 0 12px;padding-left:20px}.guide li{margin:0 0 10px}.guide .credit{font-size:12.5px;color:var(--muted);margin:18px 0 0}
 .guide .vref{background:var(--soft);border:0;border-radius:999px;color:var(--link);font-size:12.5px;font-weight:600;padding:3px 9px;margin:1px 0;white-space:nowrap;line-height:1.4}
 .guide .refs .vref{padding:6px 11px;margin:2px 0}
+.sv .vt b,.pcard .vt b,.empty .vt b{font-weight:700}
+.sv .vt{line-height:1.55}
+.ann{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:calc(13px * var(--ts));font-weight:500;line-height:1.45;color:var(--ink);opacity:.82;margin:7px 0 2px}
+.pcard .ann{margin:0 2px 6px;font-size:calc(14.5px * var(--ts));gap:5px 16px}
+.vchip{border:0;color:var(--link);min-height:34px;padding:4px 12px;text-align:left}
+.srel{font-size:12.5px;color:var(--muted);margin:4px 0 2px;line-height:1.9}
+.srel{white-space:nowrap;overflow:hidden}.srel button{background:none;border:0;padding:3px 2px;margin-left:7px;color:var(--link);font-weight:600;font-size:12.5px;white-space:nowrap}
+@keyframes svflash{0%,35%{box-shadow:0 0 0 2px var(--rust)}100%{box-shadow:0 0 0 2px transparent}}
+.sv.flash{animation:svflash 2.2s ease-out}
+.sbar{display:flex;gap:7px;align-items:stretch;margin:0 0 4px}
+.sbar .seg{flex:1;gap:0;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:2px}
+.sbar .seg button{border:0;border-radius:10px;min-height:36px;background:none;font-size:14.5px;padding:0 4px}.sbar .seg button.on{background:var(--navy)}
+.sbar input{flex:1;min-width:0;min-height:42px;padding:8px 12px}
+.sic{flex:none;min-width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--link);font-size:17px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.sic.sst{color:var(--rust);font-size:19px}.sic.sr20{gap:3px;padding:0 9px}.sic.sr20 b{font-size:13.5px;font-weight:700}
+.sbar~#scrBrowse>.group:first-child{margin-top:10px}
+.sfound{display:flex;align-items:center;justify-content:space-between;margin:8px 0 10px 2px}
+/* a long verse on the Amen card scrolls, so Finish can always be reached */
+.focuswrap .fbody>.card.empty{overflow:auto;flex:0 1 auto;min-height:0}
 /* simple interface */
 html.simple .fo{display:none!important}
 .cardicons{margin-left:auto;display:flex;gap:6px}
@@ -322,8 +341,8 @@ html.nf .focuswrap{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 <nav class="tabs"><div class="in">
   <button data-tab="pray"><span class="ic">🙏</span>Pray</button>
   <button data-tab="list"><span class="ic">📋</span>Prayers</button>
-  <button data-tab="scr" class="hidden"><span class="ic">📖</span>Scriptures</button>
   <button data-tab="answered"><span class="ic">✨</span>Answered</button>
+  <button data-tab="scr" class="hidden"><span class="ic">📖</span>Scriptures</button>
   <button data-tab="settings"><span class="ic">⚙️</span>Settings</button>
 </div></nav>
 <input type="file" id="importFile" accept="application/json,.json" class="hidden">
@@ -396,7 +415,7 @@ function save(){
 }
 S=load();
 /* private usage counters (only on your devices; nothing is sent anywhere except your own Drive copy) */
-const APP_VERSION='1.9.1';
+const APP_VERSION='1.9.3';
 const DID=(()=>{try{let d=localStorage.getItem('myPrayers.did'); if(!d){d=uid(); localStorage.setItem('myPrayers.did',d);} return d;}catch(e){return 'local';}})();
 function track(k){ try{ if(!S.usage||!S.usage.dev) S.usage={since:Date.now(),dev:{}}; const b=S.usage.dev[DID]=S.usage.dev[DID]||{}; const e=b[k]||[0,0]; e[0]++; e[1]=Date.now(); b[k]=e; }catch(err){} }
 /* private topics: blurred until tapped; revealed ones stay visible for this session only (never saved) */
@@ -700,7 +719,7 @@ document.addEventListener('click',e=>{
 window.addEventListener('scroll',closeBubble,{passive:true});
 function helpSheet(openId){track('help.page');
   const simple=isSimple();
-  const secs=HELP_S.filter(x=>simple?x.s:true);
+  const secs=HELP_S.concat(scrOn()?[HELP_SCR]:[]).filter(x=>simple?x.s:true);
   const el=sheet(`<h2>❓ Help & tips</h2>
     <p class="small muted" style="text-align:center;margin-top:-6px">${simple?'The essentials. Switch to Full in Settings for every feature.':'Everything the app can do. Tap a topic to open it.'}</p>
     <div class="helplist">${secs.map(x=>`<details class="helpsec" id="h-${x.id}" ${x.id===openId?'open':''}><summary>${esc(x.t)}<span class="chev">▾</span></summary><div class="helpbody">${simple?x.s:x.f}</div></details>`).join('')}</div>
@@ -1560,7 +1579,7 @@ function usageTotals(){
   devs.forEach(dv=>Object.entries(S.usage.dev[dv]).forEach(([k,v])=>{ const t=T[k]=T[k]||[0,0,0]; t[0]+=v[0]||0; t[1]=Math.max(t[1],v[1]||0); if(dv===DID) t[2]+=v[0]||0; }));
   return {T,devs};
 }
-const USAGE_SCR=['Scriptures',[['tab.scr','Tab opened'],['scr.prayAll','Prayed a list: all'],['scr.prayRandom','Prayed a list: random 20'],['scr.star','Starred a verse'],['scr.starred','Starred list opened'],['scr.add','Verse added to prayers'],['scr.guide','Guide opened']]];
+const USAGE_SCR=['Scriptures',[['tab.scr','Tab opened'],['scr.prayAll','Prayed a list: all'],['scr.prayRandom','Prayed a list: random 20'],['scr.star','Starred a verse'],['scr.starred','Starred list opened'],['scr.add','Verse added to prayers'],['scr.guide','Guide opened'],['scr.search','Search used'],['scr.tag','Theme tag tapped while praying'],['scr.link','Related verse opened']]];
 function usageSheet(){
   const GROUPS=scrOn()?USAGE_GROUPS.concat([USAGE_SCR]):USAGE_GROUPS;
   const {T,devs}=usageTotals(); const others=devs.filter(d=>d!==DID).length;
@@ -1722,10 +1741,10 @@ let SCR=null, scrErr=false, scrLoading=null; // the data, loaded when the tab is
 let scrView=null;  // null = home, or {kind:'theme'|'book'|'star',id,ids} or {kind:'guide'}
 let scrRun=null;   // praying through a list: {ids,i,label,view,y}
 let scrHomeY=0;
-const SCR_URL='scriptures.json', SCR_CACHE='myprayers-scriptures';
+const SCR_VER=3, SCR_URL='scriptures.json', SCR_CACHE='myprayers-scriptures';
 function scrIndex(d){
   if(!d||!Array.isArray(d.scriptures)||!d.scriptures.length||!Array.isArray(d.groups)||!Array.isArray(d.books)) throw new Error('bad data');
-  const x={groups:d.groups,books:d.books,all:d.scriptures,guide:d.guide,by:new Map(),theme:new Map()};
+  const x={ver:+d.version||0,groups:d.groups,books:d.books,all:d.scriptures,guide:d.guide,by:new Map(),theme:new Map()};
   d.scriptures.forEach(s=>x.by.set(s.id,s)); d.groups.forEach(g=>g.themes.forEach(t=>x.theme.set(t.id,Object.assign({group:g.name},t)))); return x;
 }
 async function scrFetch(){const r=await fetch(SCR_URL,{cache:'no-cache'}); if(!r.ok) throw new Error('http '+r.status); const t=await r.text(); const x=scrIndex(JSON.parse(t));
@@ -1734,7 +1753,8 @@ function scrLoad(){
   if(SCR||scrLoading) return; scrErr=false;
   scrLoading=(async()=>{
     let hit=null; try{const c=await caches.open(SCR_CACHE), r=await c.match(SCR_URL); if(r) hit=scrIndex(await r.json());}catch(e){}
-    if(hit){SCR=hit; scrFetch().catch(()=>{});} // the saved copy now; a newer file is picked up next time
+    if(hit&&hit.ver<SCR_VER){ try{hit=await Promise.race([scrFetch(),new Promise((_,j)=>setTimeout(()=>j(new Error('slow')),8000))]);}catch(e){} SCR=hit; }
+    else if(hit){SCR=hit; scrFetch().catch(()=>{});} // the saved copy now; a newer file is picked up next time
     else SCR=await scrFetch();
   })().catch(()=>{scrErr=true;}).then(()=>{scrLoading=null; if(tab==='scr'&&!$('#backdrop')) render();});
 }
@@ -1754,13 +1774,18 @@ function mergeStars(r){S.stars=S.stars||{}; Object.entries(r||{}).forEach(([k,v]
 const refKey=r=>String(r).replace(/[–—−]/g,'-').replace(/\s*\([^)]*\)\s*$/,'').replace(/^Psalms\b/i,'Psalm').replace(/\s+/g,' ').trim().toLowerCase();
 function verseIndex(){const m=new Map(); S.prayers.filter(isActive).forEach(p=>parseVerses(p.notes).forEach(v=>{const k=refKey(v.ref); if(!m.has(k)) m.set(k,p);})); return m;}
 function scrIds(v){
-  if(v.kind==='star') return starIds();
+  if(v.kind==='star') return starIds(); if(v.kind==='all') return SCR.all.map(s=>s.id); if(v.kind==='search') return v.ids;
   if(v.kind==='theme') return SCR.all.filter(s=>s.themes.includes(v.id)).map(s=>s.id);
   if(v.kind==='group'){const g=SCR.groups.find(x=>x.name===v.id), t=new Set(g.themes.map(x=>x.id)); return SCR.all.filter(s=>s.themes.some(x=>t.has(x))).map(s=>s.id);}
   return SCR.all.filter(s=>s.book===v.id).map(s=>s.id);
 }
-function scrLabel(v){ if(v.kind==='star') return '★ Starred'; if(v.kind==='theme'){const t=SCR.theme.get(v.id); return t.emoji+' '+t.name;} if(v.kind==='group'){const g=SCR.groups.find(x=>x.name===v.id); return g.emoji+' '+g.name;} return v.id; }
+function scrLabel(v){ if(v.kind==='all') return 'these verses'; if(v.kind==='search') return '“'+v.id+'”'; if(v.kind==='star') return '★ Starred'; if(v.kind==='theme'){const t=SCR.theme.get(v.id); return t.emoji+' '+t.name;} if(v.kind==='group'){const g=SCR.groups.find(x=>x.name===v.id); return g.emoji+' '+g.name;} return v.id; }
 function scrTheme(s,v){ if(v.kind==='theme') return SCR.theme.get(v.id); const id=(v.kind==='group'&&s.themes.find(t=>SCR.theme.get(t).group===v.id))||s.themes[0]; return SCR.theme.get(id); }
+function scrText(s){ // the words of the verse are untouched, only marked
+  const t=s.text, on=[]; (s.b||[]).forEach(w=>{const i=t.indexOf(w); if(i>=0) on.push([i,i+w.length]);}); on.sort((a,b)=>a[0]-b[0]);
+  let h='', p=0; on.forEach(([a,z])=>{if(a<p) return; h+=esc(t.slice(p,a))+'<b>'+esc(t.slice(a,z))+'</b>'; p=z;}); return h+esc(t.slice(p));
+}
+function scrAnn(s){const x=[s.you,s.god].filter(Boolean); return x.length?`<div class="ann">${x.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:'';}
 function scrIcons(s,vi){const on=isStar(s.id), has=vi.has(refKey(s.ref));
   return `<button data-star="${esc(s.id)}" class="${on?'on':''}" aria-label="Star" aria-pressed="${on}">${on?'★':'☆'}</button><button data-addv="${esc(s.id)}" class="${has?'has':''}" aria-label="${has?'Open the prayer with this verse':'Add to prayers'}">${has?'✓':'＋'}</button>`;}
 function bindIcons(app,v){
@@ -1782,25 +1807,37 @@ function addVerse(s,v){
   el.querySelector('#vNo').onclick=closeSheet;
 }
 /* open and leave pages */
-function scrOpen(v){ if(!scrView) scrHomeY=window.scrollY; if(v.kind!=='guide') v.ids=scrIds(v); if(v.kind==='star') track('scr.starred'); if(v.kind==='guide') track('scr.guide');
-  scrView=v; navPush(scrCloseView); render(); window.scrollTo(0,0); }
+function scrOpen(v){
+  const pv=scrView, run=scrRun, y=window.scrollY; if(!pv&&!run) scrHomeY=y;
+  if(v.kind!=='guide') v.ids=scrIds(v); if(v.kind==='star') track('scr.starred'); if(v.kind==='guide') track('scr.guide');
+  if(run){scrRun=null; focusOn=false; lockOff(); try{document.fullscreenElement&&document.exitFullscreen();}catch(e){}}
+  v.deep=!!(pv||run); scrView=v;
+  navPush(()=>{scrView=pv; if(run){scrRun=run; focusOn=true; lockOn(); fullOn(); render();} else {render(); window.scrollTo(0,y);}});
+  render(); if(v.at) scrShow(v.at); else window.scrollTo(0,0);
+}
+function scrShow(id){ const el=[...document.querySelectorAll('.sv')].find(x=>x.dataset.vid===id); if(!el){window.scrollTo(0,0);return;}
+  window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.scrollY-14)); el.classList.add('flash'); }
+function scrGo(id,theme){ const s=SCR.by.get(id); if(!s) return; track('scr.link'); scrOpen({kind:'theme',id:theme&&s.themes.includes(theme)?theme:s.themes[0],at:id}); }
+function fullOn(){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}}
 function scrCloseView(){scrView=null; render(); window.scrollTo(0,scrHomeY);}
 function scrLeaveTab(){ if(!scrView) scrHomeY=window.scrollY; else scrView.y=window.scrollY; navClear(); }
 function scrEnterTab(again){ // a second tap on the tab goes back to its first page
-  scrErr=false; if(again){scrView=null;scrHomeY=0;}
+  scrErr=false; scrFindOn=false; if(again){scrView=null;scrHomeY=0;}
   if(SCR&&scrView&&scrView.kind==='star'){scrView.ids=starIds(); if(!scrView.ids.length) scrView=null;}
-  if(scrView) navPush(scrCloseView);
+  scrQ=''; if(scrView){scrView.deep=false; scrView.at=null; navPush(scrCloseView);}
 }
+function scrShuffle(ids){const a=ids.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a;}
 function scrPray(v){
   const ids=scrView&&scrView.kind===v.kind&&v.kind==='star'?scrView.ids.filter(isStar):scrIds(v); if(!ids.length){toast('No starred verses');return;}
+  if(v.kind==='all'){scrStart(v,scrShuffle(ids).slice(0,20),true);return;}
   if(ids.length<=25){scrStart(v,ids,false);return;}
   const el=sheet(`<h2>${esc(scrLabel(v))}</h2><button class="btn primary block" id="sAll">All ${ids.length}</button><button class="btn block" id="sRnd" style="margin-top:10px">Random 20</button>`);
   el.querySelector('#sAll').onclick=()=>{closeSheet();scrStart(v,ids,false);};
-  el.querySelector('#sRnd').onclick=()=>{closeSheet(); const a=ids.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} scrStart(v,a.slice(0,20),true);};
+  el.querySelector('#sRnd').onclick=()=>{closeSheet(); scrStart(v,scrShuffle(ids).slice(0,20),true);};
 }
 function scrStart(v,ids,rnd){
   track(rnd?'scr.prayRandom':'scr.prayAll'); scrRun={ids,i:0,label:scrLabel(v),view:v,y:window.scrollY}; navPush(scrStop);
-  ftReset(); focusOn=true; lockOn(); try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});}catch(e){} render();
+  ftReset(); focusOn=true; lockOn(); fullOn(); render();
 }
 function scrStop(){const y=scrRun?scrRun.y:0; scrRun=null; focusOn=false; lockOff(); try{document.fullscreenElement&&document.exitFullscreen();}catch(e){} render(); window.scrollTo(0,y);}
 function scrStep(d){ const r=scrRun; if(!r) return; if(d<0&&r.i===0){const c=$('#pcard'); if(c){c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');} return;} r.i+=d; render(); }
@@ -1811,20 +1848,20 @@ function renderRun(app){
       <button class="iconbtn" data-act="scrstop" aria-label="Exit">✕</button></div>
       <div class="progress" style="max-width:640px;width:100%;margin:0 auto 14px"><i style="width:${Math.round(r.i/n*100)}%"></i></div><div class="fbody">`;
   if(s){ const t=scrTheme(s,r.view);
-    h+=`<div class="card pcard" id="pcard" data-pid="${esc(s.id)}"><div class="meta"><span class="chip">${esc(t.emoji)} ${esc(t.name)}</span><span class="cardicons svi">${scrIcons(s,verseIndex())}</span></div>
-      <div class="notes" style="margin-top:8px">${verseBox(s)}${s.note?`<div class="svn">${esc(s.note)}</div>`:''}</div></div>
+    h+=`<div class="card pcard" id="pcard" data-pid="${esc(s.id)}"><div class="meta"><button class="chip vchip" data-act="scrtheme">${esc(t.emoji)} ${esc(t.name)} ›</button><span class="cardicons svi">${scrIcons(s,verseIndex())}</span></div>
+      <div class="notes" style="margin-top:8px"><div class="vbox"><div class="vt">${scrText(s)}</div><div class="vr">📖 ${esc(s.ref)}</div></div>${scrAnn(s)}${s.note?`<div class="svn">${esc(s.note)}</div>`:''}</div></div>
       <button class="morehint" id="morehint" aria-label="Scroll for more"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
       <div class="actions"><button class="btn primary" data-act="scrnext">Next</button></div>`;
   } else {
-    if(!r.verse) r.verse=SCR.by.get(r.ids[Math.floor(Math.random()*n)]);
-    h+=`<div class="card empty${r.amen?'':' amen'}" style="margin:auto 0"><div class="big">🙏</div><h2>Amen</h2><div class="small muted" style="text-align:center;margin:12px 0 6px">A word to carry with you</div>${verseBox(r.verse)}
+    if(!r.verse){const all=r.ids.map(id=>SCR.by.get(id)), sh=all.filter(x=>x.text.length<=300), from=sh.length?sh:all; r.verse=from[Math.floor(Math.random()*from.length)];}
+    h+=`<div class="card empty${r.amen?'':' amen'}" style="margin:auto 0"><div class="big">🙏</div><h2>Amen</h2><div class="small muted" style="text-align:center;margin:12px 0 6px">A word to carry with you</div><div class="vbox"><div class="vt">${scrText(r.verse)}</div><div class="vr">📖 ${esc(r.verse.ref)}</div></div>
       <p class="muted">You’ve prayed through ${esc(r.label.replace(/^★ /,'your ').replace(/^your Starred$/,'your starred verses'))}.</p><button class="btn primary block" data-act="scrstop" style="margin-top:10px">Finish</button></div></div>`; r.amen=true;
   }
   h+='</div>';
   const oc=$('#pcard'), keep=oc&&s&&oc.dataset.pid===s.id?oc.scrollTop:0;
   app.innerHTML=h; const c=$('#pcard'); if(keep) c.scrollTop=keep;
   const on=(q,fn)=>app.querySelectorAll(q).forEach(b=>b.onclick=fn);
-  on('[data-act=scrnext]',()=>animateCard(1,()=>scrStep(1))); on('[data-act=scrstop]',navUp); on('[data-act=tsup]',()=>stepTS(1)); on('[data-act=tsdown]',()=>stepTS(-1));
+  on('[data-act=scrnext]',()=>animateCard(1,()=>scrStep(1))); on('[data-act=scrstop]',navUp); on('[data-act=scrtheme]',()=>{track('scr.tag'); scrOpen({kind:'theme',id:scrTheme(s,r.view).id,at:s.id});}); on('[data-act=tsup]',()=>stepTS(1)); on('[data-act=tsdown]',()=>stepTS(-1));
   on('[data-act=ftreset]',()=>{ftReset();track('timer.restart');ftDraw();});
   if(c){ bindIcons(app,r.view); app.querySelectorAll('.svi').forEach(x=>x.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true})); // a touch that starts on ☆ or ＋ never becomes a swipe
     bindMore(c,app.querySelector('#morehint')); bindSwipe(c,s,{right:()=>scrStep(1),left:()=>scrStep(-1)}); }
@@ -1848,31 +1885,64 @@ const prayBtn=(k,id,l)=>`<button class="catpray" data-spk="${k}" data-spid="${es
 function bindSp(app){app.querySelectorAll('[data-spk]').forEach(b=>b.onclick=()=>scrPray({kind:b.dataset.spk,id:b.dataset.spid}));}
 function scrHome(app){
   const books=S.prefs.scrBooks, stars=starIds().length;
-  const row=(ic,name,k,id,open)=>`<div class="item srow"><button class="sopen" ${open}><span class="se">${esc(ic)}</span><span class="t">${esc(name)}</span></button>${prayBtn(k,id,name)}</div>`;
-  let h=`<header class="top"><h1>Scriptures</h1></header>`;
-  if(stars) h+=row('★','Starred','star','','data-sopen="star"').replace('"se"','"se sst"');
-  h+=`<div class="seg" style="margin-top:${stars?12:0}px"><button data-sv="0" class="${books?'':'on'}">Themes</button><button data-sv="1" class="${books?'on':''}">Bible books</button></div>`;
-  if(!books) h+=SCR.groups.map(g=>`<div class="group"><h3><span>${esc(g.emoji)} ${esc(g.name)}</span><span style="margin-left:auto"></span>${prayBtn('group',g.name,g.name)}</h3>${g.themes.map(t=>row(t.emoji,t.name,'theme',t.id,`data-sopen="theme" data-sid="${esc(t.id)}"`)).join('')}</div>`).join('');
+  const row=(ic,name,id)=>`<div class="item srow"><button class="sopen" data-sopen="theme" data-sid="${esc(id)}"><span class="se">${esc(ic)}</span><span class="t">${esc(name)}</span></button></div>`;
+  let h=scrFindOn?`<div class="sbar"><input type="search" id="scrQ" placeholder="Word or verse, like john 3:16" aria-label="Search verses" value="${esc(scrQ)}"><button class="sic" data-act="scrsx" aria-label="Close search">✕</button></div>`
+    :`<div class="sbar"><div class="seg"><button data-sv="0" class="${books?'':'on'}">Themes</button><button data-sv="1" class="${books?'on':''}">Books</button></div>${stars?'<button class="sic sst" data-sopen="star" aria-label="Starred verses">★</button>':''}<button class="sic" data-act="scrs" aria-label="Search verses"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button><button class="sic sr20" data-spk="all" data-spid="" aria-label="Pray through 20 random verses">🙏🏻<b>20</b></button></div>`;
+  h+='<div id="scrFound"></div><div id="scrBrowse">';
+  if(!books) h+=SCR.groups.map(g=>`<div class="group"><h3><span>${esc(g.emoji)} ${esc(g.name)}</span><span style="margin-left:auto"></span>${prayBtn('group',g.name,g.name)}</h3>${g.themes.map(t=>row(t.emoji,t.name,t.id)).join('')}</div>`).join('');
   else h+=[['OT','Old Testament'],['NT','New Testament']].map(([k,n])=>`<div class="group"><h3>${n}</h3><div class="bgrid">${SCR.books.filter(c=>c.testament===k).map(c=>c.books.map(b=>b.count?`<button data-sopen="book" data-sid="${esc(b.name)}" aria-label="${esc(b.name)}" style="${bookStyle(c.name)}">${esc(b.abbr)}</button>`:`<button disabled class="none" aria-label="${esc(b.name)}">${esc(b.abbr)}</button>`).join('')).join('')}</div></div>`).join('');
-  h+=`<div style="text-align:center;margin-top:26px"><button class="linkbtn small" data-sopen="guide" style="font-weight:500">How to pray the Scriptures</button></div>`;
-  app.innerHTML=h; bindSp(app);
+  h+=`<div style="text-align:center;margin-top:26px"><button class="linkbtn small" data-sopen="guide" style="font-weight:500">How to pray the Scriptures</button></div></div>`;
+  app.innerHTML=h; bindSp(app); scrDraw();
+  const on=(q,fn)=>{const b=app.querySelector(q); if(b) b.onclick=fn;};
+  on('[data-act=scrs]',()=>{track('scr.search'); scrFindOn=true; scrQ=''; scrHomeY=window.scrollY; const y=scrHomeY; navPush(()=>{scrFindOn=false; scrQ=''; render(); window.scrollTo(0,y);}); render(); window.scrollTo(0,0); $('#scrQ').focus();});
+  on('[data-act=scrsx]',navUp);
+  if(scrFindOn) $('#scrQ').oninput=e=>{scrQ=e.target.value; scrDraw();};
   app.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{S.prefs.scrBooks=b.dataset.sv==='1';save();render();});
   app.querySelectorAll('[data-sopen]').forEach(b=>b.onclick=()=>scrOpen({kind:b.dataset.sopen,id:b.dataset.sid||''}));
 }
-const scrBack='<button class="linkbtn" data-act="scrback" style="margin:-4px 0 0 -2px">‹ Scriptures</button>';
+let scrAb=null; function scrShort(s){ if(!scrAb){scrAb={}; SCR.books.forEach(c=>c.books.forEach(b=>{scrAb[b.name]=b.abbr;}));} return scrAb[s.book].replace(/^(\d)/,'$1 ')+' '+s.ref.replace(/^.*\s(?=\d+(?::|–|$))/,''); }
+const scrBack=()=>`<button class="linkbtn" data-act="scrback" style="margin:-4px 0 0 -2px">‹ ${scrView&&scrView.deep?'Back':'Scriptures'}</button>`;
+function scrCard(s,vi,theme){ const rel=theme?(s.rel||[]).map(id=>SCR.by.get(id)).filter(Boolean).slice(0,3):[];
+  return `<div class="vbox sv" data-vid="${esc(s.id)}"><div class="vt">${scrText(s)}</div>${scrAnn(s)}<div class="svf"><div class="vr">📖 ${esc(s.ref)}</div><span class="svi">${scrIcons(s,vi)}</span></div>${s.note?`<div class="svn">${esc(s.note)}</div>`:''}${rel.length?`<div class="srel">See also ${rel.map(x=>`<button data-rel="${esc(x.id)}" aria-label="${esc(x.ref)}">${esc(scrShort(x))}</button>`).join('')}</div>`:''}</div>`; }
 function scrList(app){
   const v=scrView, vi=verseIndex();
-  app.innerHTML=`${scrBack}<div class="shead"><h1>${esc(scrLabel(v))}</h1>${prayBtn(v.kind,v.id,scrLabel(v))}</div>`+
-    v.ids.map(id=>SCR.by.get(id)).filter(Boolean).map(s=>`<div class="vbox sv"><div class="vt">${esc(s.text)}</div><div class="svf"><div class="vr">📖 ${esc(s.ref)}</div><span class="svi">${scrIcons(s,vi)}</span></div>${s.note?`<div class="svn">${esc(s.note)}</div>`:''}</div>`).join('');
+  app.innerHTML=`${scrBack()}<div class="shead"><h1>${esc(scrLabel(v))}</h1>${prayBtn(v.kind,v.id,scrLabel(v))}</div>`+v.ids.map(id=>SCR.by.get(id)).filter(Boolean).map(s=>scrCard(s,vi,v.kind==='theme')).join('');
   app.querySelector('[data-act=scrback]').onclick=navUp; bindSp(app); bindIcons(app,v);
+  app.querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>scrGo(b.dataset.rel,v.id));
+}
+/* search: words, or a reference such as "ps 23", "john 3:16" */
+let scrQ='', scrFindOn=false;
+const scrNorm=t=>String(t).toLowerCase().replace(/[’‘'“”"]/g,'').replace(/[^\p{L}\p{N}:]+/gu,' ').trim();
+function scrFind(q){
+  const m=q.toLowerCase().trim().match(/^([1-3]?\s*[a-z][a-z ]*?)\.?\s*(\d+)?(?:\s*[:.]\s*(\d+))?(?:\s*[-–]\s*\d+)?$/), n=scrNorm(q);
+  const out=[], seen=new Set(), put=s=>{if(!seen.has(s.id)){seen.add(s.id);out.push(s);}};
+  if(m){ const k=m[1].replace(/\s+/g,''), al={jn:'john',mt:'matthew',mk:'mark',lk:'luke',ps:'psalms',psalm:'psalms',php:'philippians',phil:'philippians',rm:'romans',dt:'deuteronomy',jas:'james','1jn':'1john','2jn':'2john','3jn':'3john'}[k]||k;
+    const names=new Set(); SCR.books.forEach(c=>c.books.forEach(b=>{const x=b.name.toLowerCase().replace(/\s+/g,''); if(x===al||(al.length>=2&&(m[2]||al.length>=4)&&x.startsWith(al))||b.abbr.toLowerCase()===al) names.add(b.name);}));
+    if(names.has('Philippians')&&al==='philippians') names.delete('Philemon');
+    if(names.size) SCR.all.forEach(s=>{ if(names.has(s.book)&&(!m[2]||s.chapter===+m[2])&&(!m[3]||(s.from<=+m[3]&&s.to>=+m[3]))) put(s); }); }
+  const w=n.split(' ').filter(Boolean); if(w.length&&n.length>=2) SCR.all.forEach(s=>{ const t=s._n=s._n||' '+scrNorm(s.text+' '+(s.note||'')+' '+s.themes.map(x=>SCR.theme.get(x).name).join(' ')); if(w.every(x=>t.includes(' '+x))) put(s); });
+  return out;
+}
+function scrDraw(){
+  const f=$('#scrFound'), b=$('#scrBrowse'); if(!f) return; const q=scrQ.trim(); b.classList.toggle('hidden',!!q);
+  if(!q){f.innerHTML='';return;}
+  const r=scrFind(q), vi=verseIndex(), v={kind:'search',id:q,ids:r.map(s=>s.id)};
+  f.innerHTML=r.length?`<div class="sfound"><span class="small muted">${r.length} verse${r.length===1?'':'s'}${r.length>40?' · first 40 shown':''}</span><button class="catpray" id="scrFp" aria-label="Pray through these verses">🙏🏻</button></div>`+r.slice(0,40).map(s=>scrCard(s,vi)).join(''):'<p class="small muted" style="margin:0 2px">No verses found</p>';
+  const p=$('#scrFp'); if(p) p.onclick=()=>{document.activeElement&&document.activeElement.blur(); scrPray(v);};
+  bindIcons(f,v);
 }
 function scrGuide(app){
-  app.innerHTML=`${scrBack}<div class="shead"><h1>${esc(SCR.guide.title)}</h1></div><div class="card guide">${SCR.guide.html}</div>`;
+  app.innerHTML=`${scrBack()}<div class="shead"><h1>${esc(SCR.guide.title)}</h1></div><div class="card guide">${SCR.guide.html}</div>`;
   app.querySelector('[data-act=scrback]').onclick=navUp;
   app.querySelectorAll('.vref').forEach(b=>b.onclick=()=>{const r=b.dataset.ref, t=SCR.guide.verses[r]; if(!t) return;
     const el=sheet(`${verseBox({text:t,ref:r})}<button class="btn block" id="gClose" style="margin-top:14px">Close</button>`); el.querySelector('#gClose').onclick=closeSheet;});
 }
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(tab==='scr'&&!$('#backdrop')) render();});
+
+/* its Help section: only there while the tab is on */
+const HELP_SCR={id:'scr',t:'📖 Scriptures',
+  s:'<p>Verses to read and pray, by <b>theme</b> or by <b>Bible book</b>.</p><ul><li><b>🙏🏻</b> prays through a list, one verse at a time. <b>🙏🏻20</b> at the top picks 20 at random.</li><li><b>☆</b> keeps a verse under ★.</li><li><b>＋</b> adds it to your prayers; <b>✓</b> means it is already there.</li></ul><p>Praying here doesn’t change your prayer list or counts.</p>',
+  f:'<p>797 passages to read and pray, by <b>theme</b> or by <b>Bible book</b>. Grey books have no passages. It is separate from your prayer list: nothing here changes your counts, streak or today’s prayers.</p><ul><li><b>🙏🏻</b> prays through a group or list, one verse at a time. Longer lists ask for all or a random 20. <b>🙏🏻20</b> at the top picks 20 from everything.</li><li><b>🔍</b> finds words (“shepherd”) or references (“john 3:16”, “ps 23”). 🙏🏻 above the results prays through them.</li><li><b>☆</b> stars a verse; <b>★</b> at the top opens them, newest first.</li><li><b>＋</b> adds a verse to your prayers in a category you choose. <b>✓</b> means it is already there; tap to open that prayer.</li></ul><p><b>On each verse:</b> key words are in bold. The short line below says what we do and what God does. <b>See also</b> opens a related verse; Back returns you.</p><p><b>While praying:</b> Next or swipe right goes on, swipe left goes back. Tap the theme name to open its list; Back brings you to the same verse.</p><p>Stars are included in Export and Drive sync. Verses work offline after the first time. The bold words and short lines are study aids, not part of the Bible text (World English Bible).</p>'};
 
 /* ---------- edit prayer ---------- */
 function editPrayer(p,tpl,defCat){
