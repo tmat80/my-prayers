@@ -1,7 +1,10 @@
 // My Prayers — offline support.
 // Change VERSION whenever you deploy a new index.html so phones pick it up.
-const VERSION = 'myprayers-v30';
+const VERSION = 'myprayers-v32';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+
+// The Scriptures file is saved by the app itself, in a cache of its own that updates never clear.
+const KEEP = 'myprayers-scriptures';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -10,7 +13,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== KEEP).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -21,6 +24,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.pathname.endsWith('/scriptures.json')) return;
 
   // The page itself: try the network first (so updates arrive), fall back to the saved copy offline.
   if (req.mode === 'navigate') {

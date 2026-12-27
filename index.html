@@ -236,6 +236,29 @@ html.nf .bulkbar{bottom:calc(118px + env(safe-area-inset-bottom))}
 @keyframes ftglow{50%{box-shadow:0 0 20px 8px rgba(224,163,58,.8)}}
 @media (prefers-reduced-motion:reduce){.ftimer.done{animation:none}}
 .seg.four{gap:6px}.seg.four button{font-size:14px;padding:0 2px}
+/* scriptures */
+html.scr nav.tabs button{font-size:11px;letter-spacing:-.01em;padding:6px 0;min-width:0}
+@media(max-width:350px){html.scr nav.tabs button{font-size:10px}}
+.catpray{flex:none;width:40px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.srow{padding:4px 8px 4px 4px;gap:6px}.srow.item+.item{margin-top:6px}
+.srow .sopen{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;text-align:left;padding:8px 6px 8px 10px;min-height:42px}
+.srow .t{font-weight:500}.srow .se{width:22px;text-align:center;flex:none}.srow .sst{color:var(--rust);font-size:19px;line-height:1}
+.bgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.bgrid button{aspect-ratio:1;border:0;border-radius:9px;padding:0;font-size:13.5px;font-weight:600;min-width:0}
+.bgrid .none{background:var(--soft);color:var(--muted);opacity:.5;cursor:default}
+@media(max-width:345px){.bgrid{grid-template-columns:repeat(6,1fr)}}
+.shead{display:flex;align-items:center;gap:10px;margin:4px 0 14px}.shead h1{flex:1;margin:0;font-size:21px}
+.sv{padding:12px 10px 8px 13px;margin:0 0 12px}
+.svf{display:flex;align-items:center;gap:8px;margin-top:4px}.svf .vr{flex:1;margin:0}
+.svi{display:flex;gap:6px;flex:none}
+.svi button{width:38px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:17px;line-height:1;color:var(--link);display:inline-flex;align-items:center;justify-content:center;padding:0}
+.svi button.on{color:var(--rust)}.svi button.has{color:var(--ok);font-weight:700}
+.cardicons.svi{gap:10px}.cardicons.svi button{width:44px;height:40px;font-size:19px}
+.svn{font-size:calc(13px * var(--ts));color:var(--muted);line-height:1.45;margin:2px 0 4px}
+.guide{font-size:15px;line-height:1.6}.guide p{margin:0 0 12px}.guide h3{font-size:16px;margin:20px 0 6px;color:var(--rust)}
+.guide ol,.guide ul{margin:0 0 12px;padding-left:20px}.guide li{margin:0 0 10px}.guide .credit{font-size:12.5px;color:var(--muted);margin:18px 0 0}
+.guide .vref{background:var(--soft);border:0;border-radius:999px;color:var(--link);font-size:12.5px;font-weight:600;padding:3px 9px;margin:1px 0;white-space:nowrap;line-height:1.4}
+.guide .refs .vref{padding:6px 11px;margin:2px 0}
 /* simple interface */
 html.simple .fo{display:none!important}
 .cardicons{margin-left:auto;display:flex;gap:6px}
@@ -299,6 +322,7 @@ html.nf .focuswrap{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 <nav class="tabs"><div class="in">
   <button data-tab="pray"><span class="ic">🙏</span>Pray</button>
   <button data-tab="list"><span class="ic">📋</span>Prayers</button>
+  <button data-tab="scr" class="hidden"><span class="ic">📖</span>Scriptures</button>
   <button data-tab="answered"><span class="ic">✨</span>Answered</button>
   <button data-tab="settings"><span class="ic">⚙️</span>Settings</button>
 </div></nav>
@@ -353,6 +377,7 @@ function normalize(o){
   o.prayers.forEach(p=>{p.freq=p.freq||{type:'daily'}; if(!p.id)p.id=uid();});
   o.trash=Array.isArray(o.trash)?o.trash.filter(x=>x&&x.p&&Date.now()-x.at<30*864e5):[];
   delete o.mins;
+  o.stars=o.stars&&typeof o.stars==='object'?o.stars:{};
   o.daysAt=o.daysAt&&typeof o.daysAt==='object'?o.daysAt:{};
   Object.keys(o.daysAt).forEach(k=>{if(Date.now()-o.daysAt[k]>60*864e5) delete o.daysAt[k];});
   o.sync=o.sync&&typeof o.sync==='object'?o.sync:{on:false};
@@ -371,7 +396,7 @@ function save(){
 }
 S=load();
 /* private usage counters (only on your devices; nothing is sent anywhere except your own Drive copy) */
-const APP_VERSION='1.8';
+const APP_VERSION='1.9.1';
 const DID=(()=>{try{let d=localStorage.getItem('myPrayers.did'); if(!d){d=uid(); localStorage.setItem('myPrayers.did',d);} return d;}catch(e){return 'local';}})();
 function track(k){ try{ if(!S.usage||!S.usage.dev) S.usage={since:Date.now(),dev:{}}; const b=S.usage.dev[DID]=S.usage.dev[DID]||{}; const e=b[k]||[0,0]; e[0]++; e[1]=Date.now(); b[k]=e; }catch(err){} }
 /* private topics: blurred until tapped; revealed ones stay visible for this session only (never saved) */
@@ -610,8 +635,9 @@ function ftDraw(){
   el.setAttribute('aria-label','Prayer timer: '+full+' of '+g+' minutes. Tap to restart.');
 }
 setInterval(()=>{
-  const now=Date.now(), dt=Math.min(2000,Math.max(0,now-tickAt)); tickAt=now;
-  if(document.visibilityState!=='visible'||tab!=='pray') return;
+  const now=Date.now(), gap=now-tickAt, dt=Math.min(2000,Math.max(0,gap)); tickAt=now;
+  if(document.visibilityState!=='visible'||(tab!=='pray'&&tab!=='scr')) return;
+  if(tab==='scr'&&S.session&&gap<5000) S.session.last=now; // reading here never runs out a half-finished prayer session
   const g=focusOn&&$('#ftimer')?ftGoal():0, running=g>0&&!ftDone;
   if(running){ ftMs+=dt; if(ftMs>=g*60000){ftMs=g*60000;ftDone=true;track('timer.done');} ftDraw(); }
 },250);
@@ -644,7 +670,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',ap
 let tab='pray';
 let listSearch='';
 let selectMode=false, reorderMode=false; const sel=new Set();
-document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;track('tab.'+tab);selectMode=false;reorderMode=false;sel.clear();window.scrollTo(0,0);render();});
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{const was=tab; if(was==='scr') scrLeaveTab(); tab=b.dataset.tab; if(tab==='scr'){track('tab.scr');selectMode=false;reorderMode=false;sel.clear();scrEnterTab(was==='scr');render();window.scrollTo(0,scrView?scrView.y||0:scrHomeY);return;}track('tab.'+tab);selectMode=false;reorderMode=false;sel.clear();window.scrollTo(0,0);render();});
 /* ---------- help ---------- */
 const HELP_B={"session": {"s": "Shows only what's due today. ✓ Prayed ticks it off until its next day; Later moves it to the end. Urgent topics come back every time you pray.", "f": "Shows only what's due today. ✓ Prayed (or swipe right) ticks it off until its next day; Later moves it to the end; swipe left brings back the one you just prayed. Urgent topics come back each session — a new one starts after 30 minutes away.", "sec": "pray"}, "freq": {"s": "How often this topic comes up. Rotation lets the topics in a category take turns, a few each day.", "f": "How often this topic comes up. “Every session” is for urgent needs. Rotation lets the topics in a category take turns, a few each day — no need to pick days.", "sec": "freq"}, "options": {"f": "Pause until a date, stop after a date for temporary needs, or 📌 keep its days when you balance the week.", "sec": "options"}, "updates": {"f": "Dated notes like “surgery went well”. The latest shows on the card, and all of them stay with the prayer when it’s answered.", "sec": "updates"}, "lists": {"s": "View by category, day or how often. On a category heading, ＋ adds a topic there and 🙏🏻 prays through it now.", "f": "View by category, day or how often. On a category heading, ＋ adds a topic there and 🙏🏻 prays through it now. ☑ Select edits many at once; ↕ Reorder lets you drag ⠿ to set the order.", "sec": "lists"}, "week": {"s": "How many topics come up on each of the next 7 days.", "f": "How many topics come up on each of the next 7 days. ⚖ Balance my week evens out your weekday topics with as few moves as possible.", "sec": "balance"}, "answered": {"s": "Open a topic and tap ✨ Mark as answered. It’s kept here with the date and your note, and you’ll be reminded on its anniversaries.", "f": "Open a topic and tap ✨ Mark as answered. It’s kept here with the date, your note and its updates. On anniversaries (1 week, 1, 3, 6 months, each year) a card on the Pray screen reminds you.", "sec": "answered"}, "backup": {"s": "Your prayers live only on this phone. Export now and then and save the file to Google Drive. Import → Merge adds; Replace swaps everything.", "f": "Your prayers live only in this browser on this phone. Export now and then and save the file to Drive. Import → Merge adds new topics and updates newer ones; Replace swaps everything for the backup.", "sec": "backup"}, "interface": {"s": "Simple shows just the essentials. Full shows every feature. Nothing is lost when you switch.", "f": "Simple shows just the essentials. Full shows every feature. Nothing is lost when you switch.", "sec": "display"}, "private": {"s": "Private topics stay blurred with a 🔒 everywhere in the app. Tap “tap to show” while praying to read it; it hides again as soon as you move on. Search still finds them.", "f": "Private topics stay blurred with a 🔒 on cards, lists and toasts. Tap “tap to show” while praying to read it — it hides again once you tap Prayed or Later. Search still finds them, and you can always open one to edit.", "sec": "private"}, "sync": {"s": "Saves your prayers to a private app folder in your Google Drive and keeps them the same on every device you sign in on.", "f": "Saves your prayers to a private app folder in your Google Drive (the app can’t see your other files). Changes upload a few seconds after you make them and download when you open the app. When Google’s 1-hour pass runs out, the app renews it quietly on your next tap (a Google window may flash for a second).", "sec": "sync"}, "trash": {"s": "Deleted topics wait here for 30 days so you can restore them.", "f": "Deleted topics wait here for 30 days so you can restore them. Use “Empty now” to remove them for good.", "sec": "deleted"}};
 const HELP_S=[{"id": "pray", "t": "🙏 Praying", "s": "<p>Open the app and you’ll see only what’s due today.</p><ul><li><b>✓ Prayed</b> ticks a topic off until its next day.</li><li><b>Later</b> moves it to the end.</li><li>Missed days never pile up.</li><li>Urgent topics come back every time you pray.</li></ul><p>All done? Tap <b>🙏 Pray for 10 more</b> if you’d like to keep going.</p>", "f": "<p>The Pray screen shows only what’s due today, urgent topics first, then by category and your own order.</p><ul><li><b>✓ Prayed</b> or swipe right: done until its next day.</li><li><b>Later</b>: moves it to the end of today’s list.</li><li><b>Not today</b>: takes it out of today’s list without counting it as prayed. It returns on its next day. Changed your mind? Tap <b>Bring back</b> under “Not today”, below your list.</li><li><b>Swipe left</b>: undoes your last step — the topic you just prayed (un-ticked) or set to Not today comes back.</li><li><b>✎</b> edits the topic and returns you to the same card; <b>📝</b> adds an update.</li><li>Missed days never pile up — only today counts.</li><li><b>Sessions:</b> urgent (“every session”) topics come back each time you start praying. A new session begins when you open the app after 30 minutes away, or from Settings.</li><li><b>Checklist</b> shows everything as a list with tick circles instead of one card at a time.</li></ul><p>When you finish you’ll see a short summary and a verse from what you prayed — a word to carry with you.</p>"}, {"id": "focus", "t": "⛶ Focus mode", "s": null, "f": "<p>Tap <b>⛶ Focus</b> on the Pray screen for a full-screen, distraction-free view with large text. Your screen stays on while you pray. Use <b>A− / A+</b> to change the text size and <b>✕</b> to leave.</p>"}, {"id": "add", "t": "➕ Adding & pasting", "s": "<p>Tap <b>+ Add</b>, give it a title, optional notes, a category and how often.</p><p>Got a request on WhatsApp? Copy the message, then press and hold the <b>+</b> button. The title and notes fill in for you.</p><p>Tap <b>✎</b> on a card to edit it later. Tip: text inside 🟥{…} 🟦{…} 🟩{…} 🟫{…} 🟧{…} shows in a coloured box.</p>", "f": "<p>Tap <b>+ Add</b> (or <b>＋</b> on a category heading to add straight into that category).</p><ul><li><b>Press and hold any + button</b> (or use <b>Paste as prayer</b> from the app icon) to turn copied text into a new prayer: first line as the title, the full message as notes. WhatsApp’s “[date] Name:” bits are removed.</li><li>Verses written as “…” with a 📖 reference on the next line show as a soft verse box on the card.</li><li><b>Coloured boxes:</b> put text inside 🟥{…} 🟦{…} 🟩{…} 🟫{…} 🟧{…} (also 🟨 and 🟪) and it shows in a box of that colour on the card — e.g. 🟥{Surgery on Friday}.</li><li><b>⧉ Duplicate</b> in the edit screen copies a topic as a starting point.</li></ul>"}, {"id": "freq", "t": "🗓️ How often", "s": "<ul><li><b>Every session (urgent)</b> — every time you pray, until it’s answered.</li><li><b>Daily</b> — once a day.</li><li><b>A few each day (rotation)</b> — topics in a category take turns.</li><li><b>Specific days of week</b> — only on the days you pick.</li><li><b>Monthly</b> — on one date each month.</li><li><b>Every few days</b> — every 2, 3… days.</li><li><b>On a date</b> — for an exam, surgery, birthday or anniversary. Tick <b>Repeat every year</b> if it should come back.</li></ul>", "f": "<ul><li><b>Every session (urgent)</b> — shows every time you pray, even if prayed earlier today.</li><li><b>Daily</b> — once a day; once prayed it waits until tomorrow.</li><li><b>A few each day (rotation)</b> — see Rotation below.</li><li><b>Specific days of week</b> — only on the days you pick.</li><li><b>Monthly</b> — on a chosen date (the last day for short months).</li><li><b>Every few days</b> — every N days from a start date.</li><li><b>On a date</b> — for an exam, surgery, birthday or anniversary. Tick <b>Repeat every year</b> to bring it back each year, and choose whether it starts showing some days before. The card shows how close the day is.</li></ul>"}, {"id": "rotation", "t": "🔄 Rotation", "s": null, "f": "<p>For long lists. Set topics in a category to <b>A few each day (rotation)</b> and choose how many a day. Each day the app picks the ones you haven’t prayed for longest; today’s picks stay fixed all day. The number a day is shared by the whole category.</p><p>Quick way: Prayers → ☑ Select → All on a category → Schedule → Rotation.</p>"}, {"id": "lists", "t": "📋 Your lists", "s": "<p>In the <b>Prayers</b> tab, view your topics by <b>Category</b>, <b>Day</b> or <b>Frequency</b>, or search.</p><p>On a category heading, <b>＋</b> adds a topic there and <b>🙏🏻</b> lets you pray through that whole category now.</p>", "f": "<p>In the <b>Prayers</b> tab, view topics by <b>Category</b>, <b>Day</b> (with a count for each of the next 7 days) or <b>Frequency</b>, or search titles and notes.</p><p>On a category heading: <b>＋</b> adds a topic there; <b>🙏🏻</b> starts an extra prayer list for that category (see below).</p><p><b>Name</b> groups topics whose titles start the same way, like “Ron: Studies” and “Ron: Health”. It appears once two topics share a name. Tap <b>🙏🏻</b> to pray through everything for that person. Private topics stay under Everything else.</p>"}, {"id": "extra", "t": "🙏🏻 Extra prayer", "s": null, "f": "<p><b>🙏 Pray for 10 more</b> (when today’s list is done) picks the 10 topics you’ve prayed for least, ones you haven’t prayed today first. <b>🔁 Pray today’s again</b> goes through today’s list once more; stop whenever you like, today still shows as done. <b>🙏🏻</b> on a category or a name prays through that group.</p><p>These lists are temporary — they don’t change your schedule and disappear when you tap ✕ End or start a new session. Each Prayed still counts.</p>"}, {"id": "balance", "t": "⚖ Balance my week", "s": null, "f": "<p>Prayers → Day → <b>⚖ Balance my week</b> spreads your weekday topics more evenly with as few moves as possible. You see before/after and the list of moves first; tap 📌 on any topic to keep it on its day (e.g. pastors on Sunday). Undo is offered after applying. Daily, urgent, rotation and pinned topics never move.</p>"}, {"id": "select", "t": "☑ Select & bulk edit", "s": null, "f": "<p>Prayers → <b>☑ Select</b>, tick topics (or <b>All</b> on a category), then change their <b>Category</b> or <b>Schedule</b>, <b>Pause</b> them, or <b>Delete</b> them together.</p>"}, {"id": "reorder", "t": "↕ Reorder", "s": null, "f": "<p>Prayers → Category → <b>↕ Reorder</b>, then hold the <b>⠿</b> handle and drag. The Pray screen follows your order. Tap ✓ Done when finished.</p>"}, {"id": "updates", "t": "📝 Updates", "s": null, "f": "<p>Add dated notes to a topic as things change — from 📝 on the card or in the edit screen. The latest shows on the card; all of them are kept as the prayer’s journey when it’s answered.</p>"}, {"id": "options", "t": "⏸ Pause, stop after & pin", "s": null, "f": "<p>In Edit → More options: <b>Pause until</b> hides a topic until a date; <b>Stop after</b> ends a temporary need on a date; <b>📌 Keep its days</b> stops Balance my week from moving it. Select can pause many at once.</p>"}, {"id": "answered", "t": "✨ Answered prayers", "s": "<p>Open a topic and tap <b>✨ Mark as answered</b>. It moves to the Answered tab with the date and your note. On anniversaries the app reminds you of what God has done.</p>", "f": "<p>Open a topic and tap <b>✨ Mark as answered</b>; add the date and how it was answered. The Answered tab keeps it with its notes and updates, and you can move it back if needed.</p><p><b>Remembrance:</b> 1 week, 1, 3 and 6 months, and each year after an answer, a card on the Pray screen reminds you. On Sundays it may recall an older answer. ✕ hides it for the day.</p>"}, {"id": "milestones", "t": "🌱 Milestones", "s": null, "f": "<p>Now and then the Prayed message becomes a small encouragement — like “🔥 7 days in a row” or “🌱 25 times praying for Kiran”. The summary at the end of a session shows your streak.</p>"}, {"id": "backup", "t": "💾 Keeping a backup", "s": "<p>Your prayers live only on this phone. Go to <b>Settings → Export</b> now and then and save the file to Google Drive.</p><p>To restore or move phones: <b>Import</b> → <b>Merge</b> (adds) or <b>Replace</b> (swaps everything).</p>", "f": "<p>Your prayers live only in this browser on this phone — clearing Chrome’s data or changing phones loses them unless you have a backup. A reminder appears if you haven’t exported in 2 weeks.</p><ul><li><b>Export</b> saves a .json file (share it to Drive or WhatsApp yourself).</li><li><b>Import → Merge</b> adds new topics and updates ones that are newer in the file; your daily totals keep the higher numbers.</li><li><b>Import → Replace</b> swaps everything for the backup.</li></ul>"}, {"id": "private", "t": "🔒 Private topics", "s": "<p>Tick <b>🔒 Private</b> when adding or editing a topic. It shows blurred with a lock wherever it appears. While praying, tap <b>tap to show</b> to read it. It hides again as soon as you move on.</p>", "f": "<p>Tick <b>🔒 Private</b> in the edit screen. The title and notes are blurred on cards, in lists, in Up next, Answered and remembrance cards, and the Prayed message doesn’t name it. While praying, tap <b>🔒 Private · tap to show</b>; it hides again as soon as you tap Prayed or Later, and lists always stay blurred. Search still finds private topics (shown blurred), and opening one to edit shows it in full. It only hides things on screen — it isn’t a password.</p>"}, {"id": "sync", "t": "☁️ Google Drive sync", "s": "<p>In <b>Settings → Google Drive sync</b>, sign in with Google once. Your prayers are then saved to your own Drive and come back on any phone where you sign in. Export still works as an extra backup.</p>", "f": "<p>In <b>Settings → Google Drive sync</b>, sign in with Google. Your prayers go to a private app folder in your own Drive — hidden from your Drive list, and the app can’t see your other files.</p><ul><li>Changes upload a few seconds after you make them; the latest copy downloads when you open the app.</li><li>If two phones change the same topic, the newer edit wins. Prayer counts, last-prayed dates and daily totals never go backwards, and deleted topics stay deleted.</li><li>Google’s sign-in lasts about an hour. When it runs out, the app renews it on your next tap — usually just a quick flash of a Google window. Offline it waits until you’re back online. If Google needs you (e.g. to pick the account), a <b>☁️ Tap to sync</b> bar appears.</li><li><b>Turn off</b> stops syncing on this phone; your prayers stay here and the Drive copy is kept.</li><li>First time on a new phone: install the app, sign in, and your prayers arrive.</li></ul>"}, {"id": "deleted", "t": "🗑 Recently deleted", "s": "<p>Deleted topics wait in <b>Settings → Recently deleted</b> for 30 days, so you can restore them.</p>", "f": "<p>Deleting moves a topic to <b>Settings → Recently deleted</b> for 30 days (Undo is offered straight away). Restore it from there, delete it forever, or Empty now.</p>"}, {"id": "install", "t": "📱 Installing on your phone", "s": "<p>In Chrome tap <b>⋮ → Add to Home screen → Install</b>. It then opens like an app and works without internet. Hold the icon for quick shortcuts.</p>", "f": "<p>In Chrome tap <b>⋮ → Add to Home screen → Install</b>. It then opens like an app and works offline.</p><ul><li><b>Hold the app icon</b> for shortcuts: Pray in Focus, Paste as prayer, Add prayer, Pray for 10 more.</li><li><b>Share in:</b> from apps that offer Share for text (Messages, Gmail, Chrome), choose My Prayers to create a topic.</li></ul>"}, {"id": "display", "t": "🎨 Text size, theme & interface", "s": "<p>In Settings you can switch between <b>Simple</b> and <b>Full</b>, choose light or dark, and change the text size.</p>", "f": "<p>In Settings: <b>Interface</b> Simple/Full (nothing is lost when switching), <b>Text size</b> 80%–175% (also A−/A+ in Focus), and <b>Appearance</b> Auto/Light/Dark.</p>"}, {"id": "tips", "t": "💡 Tips", "s": null, "f": "<ul><li>Make an <b>ACTS opening prayer</b> an urgent topic so every session starts with adoration, confession and thanksgiving.</li><li>Put a promise verse in each topic’s notes as “…” with 📖 and the reference on the next line.</li><li>Highlight something with a coloured box: 🟥{urgent need} 🟩{answered part} 🟦{a note to remember}.</li><li>Use rotation for big groups (church families, students) and specific days for people you want on fixed days.</li></ul>"}];
@@ -723,6 +749,7 @@ function render(){
   const app=$('#app');
   if(tab==='pray') renderPray(app);
   else if(tab==='list') renderList(app);
+  else if(tab==='scr') renderScr(app);
   else if(tab==='answered') renderAnswered(app);
   else renderSettings(app);
 }
@@ -888,6 +915,10 @@ function renderPray(app){
   app.innerHTML=h;
   bindPray(app,cur);
 }
+function bindMore(c,mh){ if(!c||!mh) return;
+  const upd=()=>{const more=c.scrollHeight-c.clientHeight-c.scrollTop>10; mh.classList.toggle('show',more); c.classList.toggle('fadebottom',more);};
+  c.addEventListener('scroll',upd,{passive:true}); mh.onclick=()=>c.scrollBy({top:c.clientHeight*0.7,behavior:'smooth'});
+  requestAnimationFrame(upd); setTimeout(upd,300); }
 function bindPray(app,cur){
   app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.prefs.prayMode=b.dataset.mode;track('pray.mode.'+b.dataset.mode);save();render();});
   bindCommon(app);
@@ -900,10 +931,7 @@ function bindPray(app,cur){
   on('[data-act=updcur]',()=>updateSheet(cur));
   on('[data-act=focus]',enterFocus);
   on('[data-act=ftreset]',()=>{ftReset();track('timer.restart');ftDraw();});
-  if(focusOn){ const c=app.querySelector('#pcard'), mh=app.querySelector('#morehint');
-    if(c&&mh){ const upd=()=>{const more=c.scrollHeight-c.clientHeight-c.scrollTop>10; mh.classList.toggle('show',more); c.classList.toggle('fadebottom',more);};
-      c.addEventListener('scroll',upd,{passive:true}); mh.onclick=()=>c.scrollBy({top:c.clientHeight*0.7,behavior:'smooth'});
-      requestAnimationFrame(upd); setTimeout(upd,300); } }
+  if(focusOn) bindMore(app.querySelector('#pcard'),app.querySelector('#morehint'));
   app.querySelectorAll('[data-act=add]').forEach(b=>longPress(b,pasteAsPrayer));
   const am=app.querySelector('.amenmark');
   if(am){ const h=extra||S.session; if(h&&!h.amenShown){ h.amenShown=true; track('session.amen'); if(!extra) save();
@@ -960,7 +988,7 @@ function animateCard(dir,cb){
   c.style.transform=`translateX(${dir*120}%) rotate(${dir*8}deg)`; c.style.opacity='0';
   setTimeout(cb,220);
 }
-function bindSwipe(card,p){
+function bindSwipe(card,p,h){ // h: own actions for right and left (Scriptures)
   let x0=null,y0=null,dx=0,drag=false;
   card.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;drag=false;card.style.transition='none';},{passive:true});
   card.addEventListener('touchmove',e=>{
@@ -972,7 +1000,9 @@ function bindSwipe(card,p){
   card.addEventListener('touchend',()=>{
     if(card.dataset.busy) return;
     card.style.transition=''; card.style.boxShadow='';
-    if(drag&&dx>90){ track('pray.swipeRight'); animateCard(1,()=>{markPrayed(p);render();}); }
+    if(h&&drag&&dx>90) animateCard(1,h.right);
+    else if(h&&drag&&dx<-90){ card.style.transform=''; h.left(); }
+    else if(drag&&dx>90){ track('pray.swipeRight'); animateCard(1,()=>{markPrayed(p);render();}); }
     else if(drag&&dx<-90){ card.style.transform=''; goBack(); }
     else card.style.transform='';
     x0=null;
@@ -1284,6 +1314,7 @@ function sheet(inner,opts={}){
   bd.innerHTML=`<div class="sheet${opts.top?' top':''}" role="dialog">${opts.top?'':'<div class="grab"></div>'}${inner}</div>`;
   bd.addEventListener('click',e=>{if(e.target===bd) closeSheet();});
   document.body.appendChild(bd); document.body.style.overflow='hidden';
+  if(tab==='scr'){ if(sheetNav!=='closing') navPush(()=>{sheetNav='';closeSheet();}); sheetNav='open'; }
   // keep the pop-up inside the part of the screen the keyboard doesn't cover
   const vv=window.visualViewport;
   if(vv){ vvFit=()=>{bd.style.top=vv.offsetTop+'px'; bd.style.height=vv.height+'px'; bd.style.bottom='auto';};
@@ -1291,6 +1322,7 @@ function sheet(inner,opts={}){
   return bd.querySelector('.sheet');
 }
 function closeSheet(){const b=$('#backdrop'); if(b) b.remove(); document.body.style.overflow='';
+  if(sheetNav==='open'){sheetNav='closing'; setTimeout(()=>{if(sheetNav==='closing'){sheetNav='';scrNav.pop();history.back();}},0);}
   const vv=window.visualViewport; if(vv&&vvFit){vv.removeEventListener('resize',vvFit);vv.removeEventListener('scroll',vvFit);vvFit=null;}}
 
 /* ---------- frequency editor (shared) ---------- */
@@ -1421,7 +1453,7 @@ async function driveUpload(id,data){
   const r=await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp});
   return (await r.json()).id;
 }
-function syncPayload(){return {app:'MyPrayers',version:1,syncedAt:Date.now(),categories:S.categories,prayers:S.prayers,days:S.days,deletedIds:S.deletedIds,rotNone:S.rotNone,usage:S.usage,daysAt:S.daysAt,rotNoneAt:S.rotNoneAt,skip:S.skip};}
+function syncPayload(){return {app:'MyPrayers',version:1,syncedAt:Date.now(),categories:S.categories,prayers:S.prayers,days:S.days,deletedIds:S.deletedIds,rotNone:S.rotNone,usage:S.usage,daysAt:S.daysAt,rotNoneAt:S.rotNoneAt,skip:S.skip,stars:S.stars};}
 const maxStr=(a,b)=>((a||'')>(b||'')?a:b)||null;
 function mergeData(r){
   // a fresh, empty phone takes the categories from Drive instead of keeping its defaults
@@ -1459,6 +1491,7 @@ function mergeData(r){
     if(a>b){ if(+rD[k]) S.days[k]=+rD[k]; else delete S.days[k]; lA[k]=a; } else if(!a&&!b) S.days[k]=Math.max(S.days[k]||0,+rD[k]||0); });
   if(r.rotNone&&(!S.rotNone||(r.rotNoneAt||0)>(S.rotNoneAt||0))){S.rotNone=r.rotNone;S.rotNoneAt=r.rotNoneAt||0;}
   if(r.skip&&r.skip.ids&&r.skip.date===pday()){ const L=skipMap(); Object.entries(r.skip.ids).forEach(([k,v])=>{if(!L[k]||v[1]>L[k][1]) L[k]=v;}); }
+  if(r.stars) mergeStars(r.stars);
   if(r.usage&&S.usage&&(r.usage.resetAt||0)>(S.usage.resetAt||0)) S.usage={since:r.usage.since,resetAt:r.usage.resetAt,dev:{}};
   if(r.usage&&r.usage.dev&&(r.usage.resetAt||0)>=((S.usage||{}).resetAt||0)){ S.usage=S.usage||{since:r.usage.since||Date.now(),dev:{}}; S.usage.since=Math.min(S.usage.since||Date.now(),r.usage.since||Date.now());
     Object.entries(r.usage.dev).forEach(([dv,keys])=>{ const L=S.usage.dev[dv]=S.usage.dev[dv]||{}; Object.entries(keys||{}).forEach(([k,v])=>{ if(!L[k]||(v[0]||0)>(L[k][0]||0)) L[k]=v; }); }); }
@@ -1468,7 +1501,7 @@ async function syncNow(manual){
   if(!S.sync||!S.sync.on) return;
   if(syncing){ clearTimeout(syncTimer); syncTimer=setTimeout(()=>{ if(getToken()) syncNow(false); },3000); return; }
   if(!getToken()){ if(manual) signIn(); else { S.sync.err='signin'; rawSave(); } return; }
-  syncing=true; const before=JSON.stringify([S.categories,S.prayers]);
+  syncing=true; const before=JSON.stringify([S.categories,S.prayers,S.stars]);
   try{
     let id=S.sync.fileId||await driveFind(), remote=null;
     if(id&&!S.sync.forcePush){ try{ const r=await gfetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media'); remote=await r.json(); }
@@ -1483,7 +1516,7 @@ async function syncNow(manual){
     if(manual) toast(e.message==='auth'?'Please sign in again':'Sync didn’t work — check your connection');
   }
   syncing=false; dirtyDuring=false;
-  const changed=JSON.stringify([S.categories,S.prayers])!==before;
+  const changed=JSON.stringify([S.categories,S.prayers,S.stars])!==before;
   if(!$('#backdrop')&&!(document.activeElement&&document.activeElement.id==='search')&&(changed||tab==='settings')) render();
 }
 function agoMs(ms){if(!ms) return 'never'; const m=Math.round((Date.now()-ms)/60000); if(m<1) return 'just now'; if(m<60) return m+' min ago'; const h=Math.round(m/60); if(h<24) return h+' h ago'; return ago(ymd(new Date(ms)));}
@@ -1527,10 +1560,12 @@ function usageTotals(){
   devs.forEach(dv=>Object.entries(S.usage.dev[dv]).forEach(([k,v])=>{ const t=T[k]=T[k]||[0,0,0]; t[0]+=v[0]||0; t[1]=Math.max(t[1],v[1]||0); if(dv===DID) t[2]+=v[0]||0; }));
   return {T,devs};
 }
+const USAGE_SCR=['Scriptures',[['tab.scr','Tab opened'],['scr.prayAll','Prayed a list: all'],['scr.prayRandom','Prayed a list: random 20'],['scr.star','Starred a verse'],['scr.starred','Starred list opened'],['scr.add','Verse added to prayers'],['scr.guide','Guide opened']]];
 function usageSheet(){
+  const GROUPS=scrOn()?USAGE_GROUPS.concat([USAGE_SCR]):USAGE_GROUPS;
   const {T,devs}=usageTotals(); const others=devs.filter(d=>d!==DID).length;
   const since=S.usage&&S.usage.since?fmtDate(ymd(new Date(S.usage.since))):'today';
-  const never=[]; USAGE_GROUPS.forEach(([,rows])=>rows.forEach(([k,l])=>{ if(!T[k]) never.push(l); }));
+  const never=[]; GROUPS.forEach(([,rows])=>rows.forEach(([k,l])=>{ if(!T[k]) never.push(l); }));
   const act=S.prayers.filter(isActive), types={};
   act.forEach(p=>{types[p.freq.type]=(types[p.freq.type]||0)+1;});
   const tn={session:'urgent',daily:'daily',rotate:'rotation',weekly:'weekly',monthly:'monthly',interval:'every few days',date:'on a date'};
@@ -1542,14 +1577,16 @@ function usageSheet(){
   const el=sheet(`<h2>📊 Usage</h2>
     <p class="small muted" style="text-align:center;margin-top:-6px">Since ${esc(since)} · this phone${others?` + ${others} other device${others>1?'s':''}`:''} · v${APP_VERSION}</p>
     <div class="card" style="margin-top:6px"><span class="label">🧪 Trying out</span>
-      <div class="row"><label for="uFt" class="grow">Focus timer<br><small class="muted">Minutes for each topic, 1 to 60. 0 hides it.</small></label><input type="number" id="uFt" inputmode="numeric" min="0" max="60" step="1" value="${ftGoal()}" style="width:84px;text-align:center"></div></div>
+      <div class="row"><label for="uFt" class="grow">Focus timer<br><small class="muted">Minutes for each topic, 1 to 60. 0 hides it.</small></label><input type="number" id="uFt" inputmode="numeric" min="0" max="60" step="1" value="${ftGoal()}" style="width:84px;text-align:center"></div>
+      <label class="row" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px"><span class="grow">Scriptures tab<br><small class="muted">Verses by theme or Bible book, to star and pray through.</small></span><input type="checkbox" id="uScr" ${scrOn()?'checked':''} style="width:24px;height:24px;flex:none"></label></div>
     <div class="card" style="margin-top:10px"><span class="label">Your data</span>${snap.map(([a,b])=>`<div class="urow"><span>${esc(a)}</span><b>${esc(String(b))}</b></div>`).join('')}</div>
-    ${USAGE_GROUPS.map(([g,rows])=>`<div class="card" style="margin-top:10px"><span class="label">${esc(g)}</span>${rows.map(([k,l])=>{const t=T[k];
+    ${GROUPS.map(([g,rows])=>`<div class="card" style="margin-top:10px"><span class="label">${esc(g)}</span>${rows.map(([k,l])=>{const t=T[k];
       return `<div class="urow${t?'':' zero'}"><span>${esc(l)}</span><b>${t?t[0]:0}</b><small>${t?esc(agoMs(t[1])):''}</small></div>`;}).join('')}</div>`).join('')}
     <div class="card" style="margin-top:10px"><span class="label">Never used (${never.length})</span><p class="small muted" style="margin:0">${never.length?esc(never.join(' · ')):'Everything has been used at least once.'}</p></div>
     <button class="btn block" id="uReset" style="margin-top:14px">Reset counts</button>
     <button class="btn primary block" id="uClose" style="margin-top:10px">Close</button>`);
   el.querySelector('#uClose').onclick=closeSheet;
+  el.querySelector('#uScr').onchange=e=>{S.prefs.scr=e.target.checked; applyScr(); save();};
   const uf=el.querySelector('#uFt'); uf.onchange=()=>{ S.prefs.focusMin=Math.min(60,Math.max(0,Math.floor(+uf.value||0))); uf.value=S.prefs.focusMin; ftReset(); save(); toast(S.prefs.focusMin?'Focus timer: '+S.prefs.focusMin+' min':'Focus timer off'); };
   el.querySelector('#uReset').onclick=()=>{ if(confirm('Reset all usage counts on all your devices?')){ S.usage={since:Date.now(),resetAt:Date.now(),dev:{}}; save(); closeSheet(); toast('Usage counts reset'); } };
 }
@@ -1677,14 +1714,175 @@ function memoryHTML(){
     <button class="linkbtn" data-memclose="1" aria-label="Hide for today">✕</button></div></div>`;
 }
 
+
+/* ---------- SCRIPTURES (switch in "Trying out"; separate from the prayer list: nothing here is counted as prayed) ---------- */
+function scrOn(){return !!S.prefs.scr;}
+function applyScr(){document.documentElement.classList.toggle('scr',scrOn()); $('nav.tabs [data-tab=scr]').classList.toggle('hidden',!scrOn()); if(!scrOn()&&tab==='scr') tab='settings';}
+let SCR=null, scrErr=false, scrLoading=null; // the data, loaded when the tab is first opened
+let scrView=null;  // null = home, or {kind:'theme'|'book'|'star',id,ids} or {kind:'guide'}
+let scrRun=null;   // praying through a list: {ids,i,label,view,y}
+let scrHomeY=0;
+const SCR_URL='scriptures.json', SCR_CACHE='myprayers-scriptures';
+function scrIndex(d){
+  if(!d||!Array.isArray(d.scriptures)||!d.scriptures.length||!Array.isArray(d.groups)||!Array.isArray(d.books)) throw new Error('bad data');
+  const x={groups:d.groups,books:d.books,all:d.scriptures,guide:d.guide,by:new Map(),theme:new Map()};
+  d.scriptures.forEach(s=>x.by.set(s.id,s)); d.groups.forEach(g=>g.themes.forEach(t=>x.theme.set(t.id,Object.assign({group:g.name},t)))); return x;
+}
+async function scrFetch(){const r=await fetch(SCR_URL,{cache:'no-cache'}); if(!r.ok) throw new Error('http '+r.status); const t=await r.text(); const x=scrIndex(JSON.parse(t));
+  try{const c=await caches.open(SCR_CACHE); await c.put(SCR_URL,new Response(t,{headers:{'Content-Type':'application/json'}}));}catch(e){} return x;}
+function scrLoad(){
+  if(SCR||scrLoading) return; scrErr=false;
+  scrLoading=(async()=>{
+    let hit=null; try{const c=await caches.open(SCR_CACHE), r=await c.match(SCR_URL); if(r) hit=scrIndex(await r.json());}catch(e){}
+    if(hit){SCR=hit; scrFetch().catch(()=>{});} // the saved copy now; a newer file is picked up next time
+    else SCR=await scrFetch();
+  })().catch(()=>{scrErr=true;}).then(()=>{scrLoading=null; if(tab==='scr'&&!$('#backdrop')) render();});
+}
+/* the phone's Back button, only inside this tab */
+let scrNav=[], sheetNav='';
+function navPush(fn){ if(sheetNav==='closing'){sheetNav='';scrNav[scrNav.length-1]=fn;return;} scrNav.push(fn); try{history.scrollRestoration='manual';history.pushState({scr:scrNav.length},'');}catch(e){} }
+function navUp(){ if(scrNav.length) history.back(); }
+function navClear(){const n=scrNav.length; scrNav=[]; sheetNav=''; if(n) history.go(-n);}
+window.addEventListener('popstate',e=>{const to=(e.state&&e.state.scr)||0; while(scrNav.length>to) scrNav.pop()();});
+try{if(history.state&&history.state.scr) history.replaceState(null,'');}catch(e){}
+/* stars: S.stars={id:[on,changedAt,starredAt]} */
+function isStar(id){const e=(S.stars||{})[id]; return !!(e&&e[0]);}
+function setStar(id,on){S.stars=S.stars||{}; const n=Date.now(); S.stars[id]=[on?1:0,n,on?n:0]; if(on) track('scr.star'); save();}
+function starIds(){return Object.entries(S.stars||{}).filter(([id,e])=>e[0]&&SCR.by.has(id)).sort((a,b)=>(b[1][2]||b[1][1])-(a[1][2]||a[1][1])).map(([id])=>id);}
+function mergeStars(r){S.stars=S.stars||{}; Object.entries(r||{}).forEach(([k,v])=>{ if(Array.isArray(v)&&(!S.stars[k]||(v[1]||0)>(S.stars[k][1]||0))) S.stars[k]=v; });}
+/* which active prayers already hold a verse: by the reference in their verse boxes */
+const refKey=r=>String(r).replace(/[–—−]/g,'-').replace(/\s*\([^)]*\)\s*$/,'').replace(/^Psalms\b/i,'Psalm').replace(/\s+/g,' ').trim().toLowerCase();
+function verseIndex(){const m=new Map(); S.prayers.filter(isActive).forEach(p=>parseVerses(p.notes).forEach(v=>{const k=refKey(v.ref); if(!m.has(k)) m.set(k,p);})); return m;}
+function scrIds(v){
+  if(v.kind==='star') return starIds();
+  if(v.kind==='theme') return SCR.all.filter(s=>s.themes.includes(v.id)).map(s=>s.id);
+  if(v.kind==='group'){const g=SCR.groups.find(x=>x.name===v.id), t=new Set(g.themes.map(x=>x.id)); return SCR.all.filter(s=>s.themes.some(x=>t.has(x))).map(s=>s.id);}
+  return SCR.all.filter(s=>s.book===v.id).map(s=>s.id);
+}
+function scrLabel(v){ if(v.kind==='star') return '★ Starred'; if(v.kind==='theme'){const t=SCR.theme.get(v.id); return t.emoji+' '+t.name;} if(v.kind==='group'){const g=SCR.groups.find(x=>x.name===v.id); return g.emoji+' '+g.name;} return v.id; }
+function scrTheme(s,v){ if(v.kind==='theme') return SCR.theme.get(v.id); const id=(v.kind==='group'&&s.themes.find(t=>SCR.theme.get(t).group===v.id))||s.themes[0]; return SCR.theme.get(id); }
+function scrIcons(s,vi){const on=isStar(s.id), has=vi.has(refKey(s.ref));
+  return `<button data-star="${esc(s.id)}" class="${on?'on':''}" aria-label="Star" aria-pressed="${on}">${on?'★':'☆'}</button><button data-addv="${esc(s.id)}" class="${has?'has':''}" aria-label="${has?'Open the prayer with this verse':'Add to prayers'}">${has?'✓':'＋'}</button>`;}
+function bindIcons(app,v){
+  app.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{const on=!isStar(b.dataset.star); setStar(b.dataset.star,on); b.textContent=on?'★':'☆'; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on);});
+  app.querySelectorAll('[data-addv]').forEach(b=>b.onclick=()=>{const s=SCR.by.get(b.dataset.addv), p=verseIndex().get(refKey(s.ref)); if(p) editPrayer(p); else addVerse(s,v);});
+}
+function verseNote(s){return '“'+s.text.replace(/“/g,'‘').replace(/”/g,'’')+'”\n📖 '+s.ref;}
+function addVerse(s,v){
+  const t=scrTheme(s,v), title=t.group+' / '+t.name.replace(/:\s+/g,' – ')+' '+t.emoji, note=verseNote(s);
+  const make=()=>editPrayer(null,{_new:true,_pick:true,_done:()=>track('scr.add'),title,notes:note,catId:null});
+  const same=S.prayers.find(p=>isActive(p)&&p.title.trim().toLowerCase()===title.toLowerCase());
+  if(!same){make();return;}
+  const el=sheet(`<h2>You already have this prayer</h2><p class="muted" style="text-align:center;margin-top:-6px">${esc(title)}</p>
+    <button class="btn primary block" id="vAdd" style="margin-top:12px">Add to that prayer</button>
+    <button class="btn block" id="vNew" style="margin-top:10px">Make a new prayer</button>
+    <button class="btn block" id="vNo" style="margin-top:10px">Cancel</button>`);
+  el.querySelector('#vAdd').onclick=()=>{same.notes=(same.notes?same.notes.trim()+'\n\n':'')+note; same.updatedAt=Date.now(); track('scr.add'); save(); closeSheet(); render(); toast('Added to that prayer');};
+  el.querySelector('#vNew').onclick=()=>{closeSheet();make();};
+  el.querySelector('#vNo').onclick=closeSheet;
+}
+/* open and leave pages */
+function scrOpen(v){ if(!scrView) scrHomeY=window.scrollY; if(v.kind!=='guide') v.ids=scrIds(v); if(v.kind==='star') track('scr.starred'); if(v.kind==='guide') track('scr.guide');
+  scrView=v; navPush(scrCloseView); render(); window.scrollTo(0,0); }
+function scrCloseView(){scrView=null; render(); window.scrollTo(0,scrHomeY);}
+function scrLeaveTab(){ if(!scrView) scrHomeY=window.scrollY; else scrView.y=window.scrollY; navClear(); }
+function scrEnterTab(again){ // a second tap on the tab goes back to its first page
+  scrErr=false; if(again){scrView=null;scrHomeY=0;}
+  if(SCR&&scrView&&scrView.kind==='star'){scrView.ids=starIds(); if(!scrView.ids.length) scrView=null;}
+  if(scrView) navPush(scrCloseView);
+}
+function scrPray(v){
+  const ids=scrView&&scrView.kind===v.kind&&v.kind==='star'?scrView.ids.filter(isStar):scrIds(v); if(!ids.length){toast('No starred verses');return;}
+  if(ids.length<=25){scrStart(v,ids,false);return;}
+  const el=sheet(`<h2>${esc(scrLabel(v))}</h2><button class="btn primary block" id="sAll">All ${ids.length}</button><button class="btn block" id="sRnd" style="margin-top:10px">Random 20</button>`);
+  el.querySelector('#sAll').onclick=()=>{closeSheet();scrStart(v,ids,false);};
+  el.querySelector('#sRnd').onclick=()=>{closeSheet(); const a=ids.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} scrStart(v,a.slice(0,20),true);};
+}
+function scrStart(v,ids,rnd){
+  track(rnd?'scr.prayRandom':'scr.prayAll'); scrRun={ids,i:0,label:scrLabel(v),view:v,y:window.scrollY}; navPush(scrStop);
+  ftReset(); focusOn=true; lockOn(); try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});}catch(e){} render();
+}
+function scrStop(){const y=scrRun?scrRun.y:0; scrRun=null; focusOn=false; lockOff(); try{document.fullscreenElement&&document.exitFullscreen();}catch(e){} render(); window.scrollTo(0,y);}
+function scrStep(d){ const r=scrRun; if(!r) return; if(d<0&&r.i===0){const c=$('#pcard'); if(c){c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');} return;} r.i+=d; render(); }
+function renderRun(app){
+  const r=scrRun, s=SCR.by.get(r.ids[r.i]), n=r.ids.length;
+  let h=`<div class="focuswrap"><div class="ftop"><div class="eyebrow">${s?`${r.i+1} of ${n}`:'Done'}</div>
+      ${ftHTML(s)}<button class="iconbtn" data-act="tsdown" aria-label="Smaller text" style="font-size:13px">A−</button><button class="iconbtn" data-act="tsup" aria-label="Larger text" style="font-size:20px;font-weight:600">A+</button>
+      <button class="iconbtn" data-act="scrstop" aria-label="Exit">✕</button></div>
+      <div class="progress" style="max-width:640px;width:100%;margin:0 auto 14px"><i style="width:${Math.round(r.i/n*100)}%"></i></div><div class="fbody">`;
+  if(s){ const t=scrTheme(s,r.view);
+    h+=`<div class="card pcard" id="pcard" data-pid="${esc(s.id)}"><div class="meta"><span class="chip">${esc(t.emoji)} ${esc(t.name)}</span><span class="cardicons svi">${scrIcons(s,verseIndex())}</span></div>
+      <div class="notes" style="margin-top:8px">${verseBox(s)}${s.note?`<div class="svn">${esc(s.note)}</div>`:''}</div></div>
+      <button class="morehint" id="morehint" aria-label="Scroll for more"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      <div class="actions"><button class="btn primary" data-act="scrnext">Next</button></div>`;
+  } else {
+    if(!r.verse) r.verse=SCR.by.get(r.ids[Math.floor(Math.random()*n)]);
+    h+=`<div class="card empty${r.amen?'':' amen'}" style="margin:auto 0"><div class="big">🙏</div><h2>Amen</h2><div class="small muted" style="text-align:center;margin:12px 0 6px">A word to carry with you</div>${verseBox(r.verse)}
+      <p class="muted">You’ve prayed through ${esc(r.label.replace(/^★ /,'your ').replace(/^your Starred$/,'your starred verses'))}.</p><button class="btn primary block" data-act="scrstop" style="margin-top:10px">Finish</button></div></div>`; r.amen=true;
+  }
+  h+='</div>';
+  const oc=$('#pcard'), keep=oc&&s&&oc.dataset.pid===s.id?oc.scrollTop:0;
+  app.innerHTML=h; const c=$('#pcard'); if(keep) c.scrollTop=keep;
+  const on=(q,fn)=>app.querySelectorAll(q).forEach(b=>b.onclick=fn);
+  on('[data-act=scrnext]',()=>animateCard(1,()=>scrStep(1))); on('[data-act=scrstop]',navUp); on('[data-act=tsup]',()=>stepTS(1)); on('[data-act=tsdown]',()=>stepTS(-1));
+  on('[data-act=ftreset]',()=>{ftReset();track('timer.restart');ftDraw();});
+  if(c){ bindIcons(app,r.view); app.querySelectorAll('.svi').forEach(x=>x.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true})); // a touch that starts on ☆ or ＋ never becomes a swipe
+    bindMore(c,app.querySelector('#morehint')); bindSwipe(c,s,{right:()=>scrStep(1),left:()=>scrStep(-1)}); }
+  ftDraw();
+}
+/* book buttons: one flat colour per category */
+const BOOKCOL={'Law':['#ecd9c6','#5a4230'],'History':['#ebe2bd','#524922'],'Poetry and wisdom':['#d0e5d6','#2c4f3c'],'Major prophets':['#dfd5ec','#493c63'],'Minor prophets':['#efd5e0','#5b3549'],
+  'Gospels':['#cfe0f0','#2c4a68'],'Acts':['#cbe6e6','#24504f'],"Paul's letters":['#d7daf2','#3b4270'],'Hebrews and general letters':['#dfe6c4','#465027'],'Revelation':['#f2d2cc','#643531']};
+function bookStyle(cat){return 'background:'+(BOOKCOL[cat]||['#e6dccb','#3a3127'])[document.documentElement.dataset.theme==='dark'?1:0];}
+function renderScr(app){
+  document.body.classList.toggle('focus',!!(scrRun&&SCR));
+  if(!SCR){ if(!scrErr) scrLoad();
+    app.innerHTML=`<header class="top"><h1>Scriptures</h1></header>`+(scrErr?`<div class="card empty"><h2>Couldn’t load the Scriptures</h2><p class="muted">They need the internet the first time. After that they work offline.</p><button class="btn primary block" id="scrRetry" style="margin-top:10px">Try again</button></div>`:'<p class="muted" style="text-align:center">Loading…</p>');
+    const b=$('#scrRetry'); if(b) b.onclick=()=>{scrErr=false;scrLoad();render();}; return; }
+  if(scrRun){renderRun(app);return;}
+  const y=window.scrollY;
+  if(!scrView) scrHome(app); else if(scrView.kind==='guide') scrGuide(app); else scrList(app);
+  if(y&&window.scrollY!==y) window.scrollTo(0,y);
+}
+const prayBtn=(k,id,l)=>`<button class="catpray" data-spk="${k}" data-spid="${esc(id)}" aria-label="Pray through ${esc(l)}">🙏🏻</button>`;
+function bindSp(app){app.querySelectorAll('[data-spk]').forEach(b=>b.onclick=()=>scrPray({kind:b.dataset.spk,id:b.dataset.spid}));}
+function scrHome(app){
+  const books=S.prefs.scrBooks, stars=starIds().length;
+  const row=(ic,name,k,id,open)=>`<div class="item srow"><button class="sopen" ${open}><span class="se">${esc(ic)}</span><span class="t">${esc(name)}</span></button>${prayBtn(k,id,name)}</div>`;
+  let h=`<header class="top"><h1>Scriptures</h1></header>`;
+  if(stars) h+=row('★','Starred','star','','data-sopen="star"').replace('"se"','"se sst"');
+  h+=`<div class="seg" style="margin-top:${stars?12:0}px"><button data-sv="0" class="${books?'':'on'}">Themes</button><button data-sv="1" class="${books?'on':''}">Bible books</button></div>`;
+  if(!books) h+=SCR.groups.map(g=>`<div class="group"><h3><span>${esc(g.emoji)} ${esc(g.name)}</span><span style="margin-left:auto"></span>${prayBtn('group',g.name,g.name)}</h3>${g.themes.map(t=>row(t.emoji,t.name,'theme',t.id,`data-sopen="theme" data-sid="${esc(t.id)}"`)).join('')}</div>`).join('');
+  else h+=[['OT','Old Testament'],['NT','New Testament']].map(([k,n])=>`<div class="group"><h3>${n}</h3><div class="bgrid">${SCR.books.filter(c=>c.testament===k).map(c=>c.books.map(b=>b.count?`<button data-sopen="book" data-sid="${esc(b.name)}" aria-label="${esc(b.name)}" style="${bookStyle(c.name)}">${esc(b.abbr)}</button>`:`<button disabled class="none" aria-label="${esc(b.name)}">${esc(b.abbr)}</button>`).join('')).join('')}</div></div>`).join('');
+  h+=`<div style="text-align:center;margin-top:26px"><button class="linkbtn small" data-sopen="guide" style="font-weight:500">How to pray the Scriptures</button></div>`;
+  app.innerHTML=h; bindSp(app);
+  app.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{S.prefs.scrBooks=b.dataset.sv==='1';save();render();});
+  app.querySelectorAll('[data-sopen]').forEach(b=>b.onclick=()=>scrOpen({kind:b.dataset.sopen,id:b.dataset.sid||''}));
+}
+const scrBack='<button class="linkbtn" data-act="scrback" style="margin:-4px 0 0 -2px">‹ Scriptures</button>';
+function scrList(app){
+  const v=scrView, vi=verseIndex();
+  app.innerHTML=`${scrBack}<div class="shead"><h1>${esc(scrLabel(v))}</h1>${prayBtn(v.kind,v.id,scrLabel(v))}</div>`+
+    v.ids.map(id=>SCR.by.get(id)).filter(Boolean).map(s=>`<div class="vbox sv"><div class="vt">${esc(s.text)}</div><div class="svf"><div class="vr">📖 ${esc(s.ref)}</div><span class="svi">${scrIcons(s,vi)}</span></div>${s.note?`<div class="svn">${esc(s.note)}</div>`:''}</div>`).join('');
+  app.querySelector('[data-act=scrback]').onclick=navUp; bindSp(app); bindIcons(app,v);
+}
+function scrGuide(app){
+  app.innerHTML=`${scrBack}<div class="shead"><h1>${esc(SCR.guide.title)}</h1></div><div class="card guide">${SCR.guide.html}</div>`;
+  app.querySelector('[data-act=scrback]').onclick=navUp;
+  app.querySelectorAll('.vref').forEach(b=>b.onclick=()=>{const r=b.dataset.ref, t=SCR.guide.verses[r]; if(!t) return;
+    const el=sheet(`${verseBox({text:t,ref:r})}<button class="btn block" id="gClose" style="margin-top:14px">Close</button>`); el.querySelector('#gClose').onclick=closeSheet;});
+}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(tab==='scr'&&!$('#backdrop')) render();});
+
 /* ---------- edit prayer ---------- */
 function editPrayer(p,tpl,defCat){
   const isNew=!p; const src=p||tpl||null; const t=ymd(); const td=new Date();
   const f=newFreq(src&&src.freq);
   let catId=src?src.catId:(defCat!==undefined?defCat:((S.categories[0]||{}).id||null));
   const rot={n:rotPerDay(catId||'__none'),label:'',note:''};
-  const catOpts=()=>S.categories.map(c=>`<option value="${c.id}" ${c.id===catId?'selected':''}>${esc(c.name)}</option>`).join('')+
-    `<option value="" ${!catId?'selected':''}>Uncategorised</option><option value="__new">+ New category…</option>`;
+  const pick=!!(isNew&&tpl&&tpl._pick);
+  const catOpts=()=>(pick&&!catId?'<option value="" disabled selected>Choose a category…</option>':'')+S.categories.map(c=>`<option value="${c.id}" ${c.id===catId?'selected':''}>${esc(c.name)}</option>`).join('')+
+    `${pick?'':`<option value="" ${!catId?'selected':''}>Uncategorised</option>`}<option value="__new">+ New category…</option>`;
   const el=sheet(`<h2>${p?'Edit prayer':(tpl&&!tpl._new)?'Copy of prayer':'New prayer'}</h2>
     <div class="field"><span class="label">Prayer topic</span><input type="text" id="fTitle" maxlength="140" placeholder="e.g. Mum’s health" value="${esc(src?src.title:'')}"></div>
     <div class="field"><span class="label">Notes <small>(optional — details, verse, names)</small></span><textarea id="fNotes" placeholder="What to pray for…">${esc(src?src.notes||'':'')}</textarea></div>
@@ -1727,19 +1925,20 @@ function editPrayer(p,tpl,defCat){
       if(name){const c={id:uid(),name,color:COLORS[S.categories.length%COLORS.length],updatedAt:Date.now(),order:S.categories.length};S.categories.push(c);save();catId=c.id;}
       sel.innerHTML=catOpts();
     } else catId=sel.value||null;
-    rot.n=rotPerDay(catId||'__none'); drawExtra();
+    if(catId) sel.style.borderColor=''; rot.n=rotPerDay(catId||'__none'); drawExtra();
   };
   el.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{el.querySelector('#'+b.dataset.clear).value='';});
   el.querySelector('#fSave').onclick=()=>{
     const title=el.querySelector('#fTitle').value.trim();
     if(!title){el.querySelector('#fTitle').focus();toast('Please enter a prayer topic');return;}
+    if(pick&&!catId){sel.focus();sel.style.borderColor='var(--rust)';toast('Choose a category first');return;}
     if(f.type==='weekly'&&!f.days.length){toast('Pick at least one day');return;}
     if(f.type==='date'&&!f.date){toast('Pick a date');return;}
     const clean=cleanFreq(f);
     if(f.type==='rotate') setRotPerDay(catId||'__none',rot.n);
     const data={private:el.querySelector('#fPriv').checked,pinDays:el.querySelector('#fPin').checked,title,notes:el.querySelector('#fNotes').value.trim(),catId:catId||null,freq:clean,
       pausedUntil:el.querySelector('#fPause').value||null,endDate:el.querySelector('#fEnd').value||null,updatedAt:Date.now()};
-    track(isNew?'add.saved':'edit.saved');
+    track(isNew?'add.saved':'edit.saved'); if(isNew&&tpl&&tpl._done) tpl._done();
     if(isNew){S.prayers.push(Object.assign({id:uid(),createdAt:Date.now(),count:0,lastPrayedDate:null,answered:null,updates:[]},data));toast('Prayer added');}
     else {if((p.catId||null)!==data.catId) delete p.order; Object.assign(p,data); toast('Saved');}
     save();closeSheet();render();
@@ -1758,7 +1957,7 @@ function editPrayer(p,tpl,defCat){
         closeSheet(); trashPrayers([p]);}
     };
   }
-  if(isNew) setTimeout(()=>el.querySelector('#fTitle').focus(),250);
+  if(isNew&&!pick) setTimeout(()=>el.querySelector('#fTitle').focus(),250);
 }
 function markAnswered(p){
   const el=sheet(`<h2>✨ Prayer answered</h2><p class="muted" style="text-align:center;margin-top:-6px">${esc(p.title)}</p>
@@ -1799,7 +1998,7 @@ function editCategory(c){
 
 /* ---------- import / export ---------- */
 async function exportData(){track('backup.export');
-  const out={app:'MyPrayers',version:1,exportedAt:new Date().toISOString(),categories:S.categories,prayers:S.prayers,days:S.days,daysAt:S.daysAt,rotNone:S.rotNone,prefs:S.prefs};
+  const out={app:'MyPrayers',version:1,exportedAt:new Date().toISOString(),categories:S.categories,prayers:S.prayers,days:S.days,daysAt:S.daysAt,rotNone:S.rotNone,stars:S.stars,prefs:S.prefs};
   const json=JSON.stringify(out,null,2);
   const name='prayers-backup-'+ymd()+'.json';
   const blob=new Blob([json],{type:'application/json'});
@@ -1839,8 +2038,10 @@ $('#importFile').onchange=e=>{
       S.categories.forEach(c=>{ if(!newCats.has(c.id)) del['cat:'+c.id]=now; });
       d.prayers.forEach(p=>{ if(p&&p.id){ delete del[p.id]; p.updatedAt=Math.max(p.updatedAt||0,now); } });
       (d.categories||[]).forEach(c=>{ delete del['cat:'+c.id]; c.updatedAt=now; });
+      const stars=Object.assign({},S.stars||{}); // a backup from before stars keeps the ones here
+      if(d.stars&&typeof d.stars==='object'){ Object.keys(stars).forEach(k=>{if(stars[k][0]&&!(d.stars[k]&&d.stars[k][0])) stars[k]=[0,now,0];}); Object.entries(d.stars).forEach(([k,v])=>{if(Array.isArray(v)&&v[0]) stars[k]=[1,now,v[2]||v[1]||now];}); }
       const dA={}; new Set([...Object.keys(d.days||{}),...Object.keys(S.days)]).forEach(k=>{dA[k]=now;});
-      S=normalize({categories:d.categories||[],prayers:d.prayers,days:d.days||{},daysAt:dA,rotNone:d.rotNone||S.rotNone,rotNoneAt:now,trash:(S.trash||[]).filter(x=>!newIds.has(x.p.id)),prefs:Object.assign({},keepPrefs),lastExport:keepExport,sync:keepSync,deletedIds:del,usage:S.usage});
+      S=normalize({categories:d.categories||[],prayers:d.prayers,days:d.days||{},daysAt:dA,rotNone:d.rotNone||S.rotNone,rotNoneAt:now,trash:(S.trash||[]).filter(x=>!newIds.has(x.p.id)),prefs:Object.assign({},keepPrefs),lastExport:keepExport,sync:keepSync,deletedIds:del,usage:S.usage,stars});
       if(S.sync&&S.sync.on) S.sync.forcePush=true;
       newSession(); save(); closeSheet(); render(); toast('Backup restored'+(syncOn?' — Drive will be updated':''));
     };
@@ -1849,7 +2050,7 @@ $('#importFile').onchange=e=>{
       const prs=d.prayers.filter(p=>p&&p.title&&p.id).map(p=>Object.assign({},p,{freq:p.freq||{type:'daily'}}));
       const beforeIds=new Set(S.prayers.map(p=>p.id)), beforeJ=new Map(S.prayers.map(p=>[p.id,JSON.stringify(p)]));
       const skipped=prs.filter(p=>!beforeIds.has(p.id)&&(((S.deletedIds||{})[p.id]||0)>=(p.updatedAt||0)||(S.trash||[]).some(x=>x.p.id===p.id))).length;
-      mergeData({categories:d.categories||[],prayers:prs,days:d.days||{},daysAt:d.daysAt,rotNone:d.rotNone,deletedIds:{}});
+      mergeData({categories:d.categories||[],prayers:prs,days:d.days||{},daysAt:d.daysAt,rotNone:d.rotNone,deletedIds:{},stars:d.stars});
       let added=0,updated=0; S.prayers.forEach(p=>{ if(!beforeIds.has(p.id)) added++; else if(beforeJ.get(p.id)!==JSON.stringify(p)) updated++; });
       save(); closeSheet(); render(); toast(`Imported: ${added} added, ${updated} updated`+(skipped?`, ${skipped} deleted ones skipped`:''));
     };
@@ -1870,6 +2071,7 @@ window.addEventListener('focus',onReturn);
 applyTheme();
 applyTS();
 applyUI();
+applyScr();
 ensureSession();
 track('app.open');
 render();
