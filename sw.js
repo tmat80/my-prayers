@@ -1,6 +1,6 @@
 // My Prayers — offline support.
 // Change VERSION whenever you deploy a new index.html so phones pick it up.
-const VERSION = 'myprayers-v36';
+const VERSION = 'myprayers-v38';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 // The Scriptures file is saved by the app itself, in a cache of its own that updates never clear.
